@@ -20,6 +20,16 @@ jobs:
       - run: python -m pip install --upgrade pip numpy pytest
       - name: pytest
         run: pytest tests/test_benchmark.py -v
+      - name: Observed traffic contracts (offline, no API key)
+        run: >-
+          pytest tests/test_hcm_real_schema.py
+          tests/test_build_hcm_real_canonical.py
+          tests/test_hcm_real_static_metadata.py
+          tests/test_tomtom_segment_collector.py
+          tests/test_tomtom_candidate_probe.py
+          tests/test_collection_schedule.py
+          tests/test_observed_traffic.py
+          tests/test_hcm_real_windows.py -q
       - name: Runner thuan, khong pytest
         run: python tests/test_benchmark.py
 

@@ -113,6 +113,10 @@ def load_raw_rows(path: Path, interval_min: int, approved_ids: set[str]) -> list
 
 def failure_reason(failure: dict[str, Any]) -> str:
     error = str(failure.get("error", "")).lower()
+    if error == "invalid_payload":
+        return "invalid_payload"
+    if error == "local_request_budget_exhausted":
+        return "not_collected"
     if "timed out" in error or "timeout" in error:
         return "api_timeout"
     if failure.get("status") is not None:
@@ -256,15 +260,22 @@ def time_buckets(start: datetime, end: datetime, interval_min: int) -> Iterable[
 
 def build_canonical(raw_rows: list[dict[str, Any]], failures: dict[tuple[datetime, str], str],
                     segments: list[dict[str, Any]], config_hash: str, interval_min: int,
-                    dataset_version: str, low_confidence_threshold: float) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+                    dataset_version: str, low_confidence_threshold: float,
+                    end_utc: datetime | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     by_key: dict[tuple[datetime, str], list[dict[str, Any]]] = defaultdict(list)
     for raw in raw_rows:
         by_key[(raw["_bucket_utc"], raw["node_id"])].append(raw)
     for candidates in by_key.values():
-        candidates.sort(key=lambda row: row["_observed_utc"])
+        candidates.sort(key=lambda row: (row["_observed_utc"], row["raw_response_file"],
+                                         json.dumps(row, sort_keys=True, default=str)))
 
-    start = min(row["_bucket_utc"] for row in raw_rows)
-    end = max(row["_bucket_utc"] for row in raw_rows)
+    recorded_buckets = [row["_bucket_utc"] for row in raw_rows] + [key[0] for key in failures]
+    start, end = min(recorded_buckets), max(recorded_buckets)
+    if end_utc is not None:
+        end_utc = floor_interval(end_utc, interval_min)
+        if end_utc < end:
+            raise ValueError("end-utc cannot discard already collected observations/failures")
+        end = end_utc
     output: list[dict[str, Any]] = []
     missing_by_reason: Counter[str] = Counter()
     flag_counts: Counter[str] = Counter()
@@ -316,6 +327,7 @@ def build_canonical(raw_rows: list[dict[str, Any]], failures: dict[tuple[datetim
     observed = [record for record in output if record["observation_status"] == "observed"]
     road_closed = [record for record in output if record["observation_status"] == "road_closed"]
     retrieved = observed + road_closed
+    usable = [record for record in observed if record["confidence"] >= low_confidence_threshold]
     speeds = [record["current_speed_kmh"] for record in observed]
     confidences = [record["confidence"] for record in observed]
     summary = {
@@ -344,7 +356,34 @@ def build_canonical(raw_rows: list[dict[str, Any]], failures: dict[tuple[datetim
         "speed_kmh": {"min": min(speeds), "max": max(speeds), "mean": sum(speeds) / len(speeds)} if speeds else None,
         "confidence": {"min": min(confidences), "max": max(confidences), "mean": sum(confidences) / len(confidences)} if confidences else None,
         "observed_config_hashes": sorted({raw["config_sha256"] for raw in raw_rows}),
+        "usable_traffic_rows": len(usable),
+        "usable_traffic_coverage": len(usable) / len(output),
+        "low_confidence_threshold": low_confidence_threshold,
     }
+    per_node, per_day = {}, {}
+    for segment in segments:
+        node = segment["node_id"]
+        records = [record for record in output if record["node_id"] == node]
+        counts = Counter(record["observation_status"] for record in records)
+        run = longest = count_usable = 0
+        for record in records:
+            valid = record["observation_status"] == "observed" and record["confidence"] >= low_confidence_threshold
+            count_usable += valid
+            run = run + 1 if valid else 0
+            longest = max(longest, run)
+        per_node[node] = {"expected_rows": len(records), "status_counts": dict(counts),
+                          "usable_rows": count_usable, "usable_coverage": count_usable / len(records),
+                          "longest_usable_run_steps": longest,
+                          "alert": "no_usable_traffic" if not count_usable else None}
+    for record in output:
+        day = record["timestamp_local"][:10]
+        counts = per_day.setdefault(day, Counter())
+        counts["expected_rows"] += 1
+        counts[record["observation_status"]] += 1
+        counts["usable_rows"] += record["observation_status"] == "observed" and record["confidence"] >= low_confidence_threshold
+    summary["per_node"] = per_node
+    summary["per_local_day"] = {day: dict(counts) for day, counts in sorted(per_day.items())}
+    summary["nodes_without_usable_traffic"] = [node for node, stats in per_node.items() if not stats["usable_rows"]]
     return output, summary
 
 
@@ -365,6 +404,7 @@ def main() -> int:
     parser.add_argument("--dataset-version", default="v1-pilot")
     parser.add_argument("--interval-min", type=int, default=None)
     parser.add_argument("--low-confidence-threshold", type=float, default=0.5)
+    parser.add_argument("--end-utc", help="Optional ISO timestamp for an explicit collection cutoff; trailing gaps become missing rows.")
     args = parser.parse_args()
     registry, segments = load_registry(args.config)
     interval = args.interval_min or int(registry["intended_interval_min"])
@@ -376,7 +416,11 @@ def main() -> int:
     raw_rows = load_raw_rows(args.raw_csv, interval, approved_ids)
     failures = load_failures(args.errors_jsonl, interval, approved_ids)
     config_hash = file_sha256(args.config)
-    records, summary = build_canonical(raw_rows, failures, segments, config_hash, interval, args.dataset_version, args.low_confidence_threshold)
+    if any(row["config_sha256"] != config_hash for row in raw_rows):
+        raise ValueError("Raw data and registry hash differ; use matching versioned files, never relabel old segments")
+    records, summary = build_canonical(raw_rows, failures, segments, config_hash, interval, args.dataset_version,
+                                      args.low_confidence_threshold,
+                                      datetime.fromisoformat(args.end_utc) if args.end_utc else None)
 
     out_csv = args.output_dir / "hcm_real_tomtom_canonical.csv"
     out_summary = args.output_dir / "quality_summary.json"
@@ -396,6 +440,7 @@ def main() -> int:
         "raw_csv": str(args.raw_csv),
         "errors_jsonl": str(args.errors_jsonl),
         "registry_config": str(args.config),
+        "registry_dataset_id": registry["dataset_id"],
         "raw_csv_sha256": summary["raw_csv_sha256"],
         "error_log_sha256": summary["error_log_sha256"],
         "registry_config_sha256": config_hash,

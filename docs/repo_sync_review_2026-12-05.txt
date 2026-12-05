@@ -1,0 +1,101 @@
+DOI CHIEU LOCAL / REMOTE VA DON BAN CHUAN BI PUSH
+Ngay kiem tra: 05/12/2026 (Asia/Ho_Chi_Minh)
+Branch local: feat/hcm-real-tomtom-collector
+HEAD: 3480620fb59471fcf418abb43bca47d1ea43df5f
+Remote: origin (GitHub Shootingstar2608/Zone-Aware-GNN)
+Da git fetch origin --prune thanh cong; khong merge, cherry-pick, commit hay push.
+
+1. KET LUAN CHINH
+- origin/main them 2 merge commit so voi HEAD, nhung git diff HEAD origin/main khong co file khac. Local khong thieu noi dung file cua main.
+- So commit thieu khong tu dong tuong duong so tinh nang thieu: phai doi chieu tree va lich su.
+- Nhieu branch phat trien song song chua vao main; khong dung git pull/merge tat ca vi registry, pipeline va artifact co the khac nhau.
+
+2. CAC THAY DOI CAN TEAM XEM XET
+experiment/member-c-benchmark / 913d841 (18/11/2026):
+  Them observed_mask cho seasonal naive va caller non-IID; sua output CSV multi-seed; bo sung WAPE/naive trong phan tich; them tests/runbook.
+  Co thay doi partitions_meta va protocol. Chua sua het loi benchmark: X_masked van chuan hoa trong khi Y don vi goc; mean_by_node van doc Y train khong loc mask.
+  Khong coi day la ban sua day du 6 loi; khong chep de artifact local.
+feat/member-b-pipeline-hardening / ce83ce9, 3ebe4e9 (30-31/10/2026):
+  Co scripts/pipeline/, benchmark/hcm_real_quality.py, schema/config, quality CLI va tests rieng.
+  La pipeline song song voi scripts/build_hcm_real_canonical.py dang dung local; can hop nhat contract va provenance truoc khi tich hop. Khong thay registry v2 bang registry cua branch nay.
+feat/member-d-data-cards / 7fd7fc6, 05590e0, 3237f49 (23/11/2026):
+  Co data cards, builder, reproduction guide, claim-evidence checklist, self-test, pytest.ini va cap nhat Source_Report.
+  Branch ke thua pipeline-hardening; nhieu file trong commit da trung noi dung local. Phan con thieu chu yeu data cards/reproduction/pipeline.
+  requirements tren branch pin CUDA cu118, khong thay requirements chung mot cach may moc. Source_Report la noi dung local duoc ignore theo quy uoc hien tai.
+feature/khoa-hcm-real-canonical / f192d0f, 498bfc4, c6ffe1d (20/11/2026):
+  Co cap nhat bao cao canonical chat luong; can doc nhu snapshot lich su, khong thay bao cao live v2.
+feature/khoa-naive-baselines / b77e725 (09/10/2026):
+  Co scripts/naive_baselines.py, scripts/plot_horizon_mae.py va ket qua/hinh legacy. Local co API naive khac trong utils/history.py; khong gop ket qua legacy thanh ket qua clean.
+bao / ff72cab, c9505eb, e2007e1 (09-31/10/2026):
+  Related works, paper extraction, ke hoach; thay artifact hcm_sim_v1 va them raw synthetic. Thay doi Python base.py chi la whitespace, khong phai fix logic.
+docs/member-d-data-cards / 4855164: ban data card cu, can uu tien doi chieu branch feat/member-d-data-cards moi hon.
+feature/ton-clean-evaluation / 75781bf: sua Source_Report TeX/PDF/log; khong co cap nhat logic Python.
+
+3. TOAN BO BRANCH REMOTE (LOCAL_ONLY / REMOTE_ONLY SO VOI HEAD)
+origin/bao: 2 / 4
+  e2007e1 2026-10-31 paper extraction
+  c9505eb 2026-10-09 docs: add related works and paper references for benchmark
+  ff72cab 2026-10-09 related-works
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/docs/hcm-sim-v1-spec: 4 / 0
+origin/docs/member-d-data-cards: 2 / 2
+  4855164 2026-11-01  data_card v1
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/experiment/member-c-benchmark: 0 / 3
+  913d841 2026-11-18 Complete Task C benchmark and Non-IID evaluation
+  e48f6fb 2026-11-12 Merge pull request #14 from Shootingstar2608/feat/hcm-real-tomtom-collector
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/feat/hcm-real-tomtom-collector: 0 / 0
+origin/feat/member-b-pipeline-hardening: 2 / 3
+  3ebe4e9 2026-10-31 feat(pipeline): enforce road_closure semantics and strict finite numeric invariants
+  ce83ce9 2026-10-30 feat(pipeline): complete HCM-Real canonical pipeline, quality engine, and 31 unit tests
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/feat/member-d-data-cards: 2 / 6
+  3237f49 2026-11-23 feat(task-3): complete reproduction guide, claim-evidence checklist, and self-test verification workflow
+  05590e0 2026-11-23 feat(report): add clean benchmark results table and scientific limitations
+  7fd7fc6 2026-11-23 feat(task-1): complete HCM-Sim and HCM-Real Data Cards and builder
+  3ebe4e9 2026-10-31 feat(pipeline): enforce road_closure semantics and strict finite numeric invariants
+  ce83ce9 2026-10-30 feat(pipeline): complete HCM-Real canonical pipeline, quality engine, and 31 unit tests
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/feature/bao-hcmsim-data: 17 / 0
+origin/feature/khoa-hcm-real-canonical: 0 / 5
+  c6ffe1d 2026-11-20 docs: add HCM-Real canonical quality report (v1-pilot)
+  498bfc4 2026-11-20 docs: add HCM-Real canonical quality report (v1-pilot)
+  f192d0f 2026-11-20 docs: add HCM-Real canonical quality report (v1-pilot)
+  e48f6fb 2026-11-12 Merge pull request #14 from Shootingstar2608/feat/hcm-real-tomtom-collector
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/feature/khoa-naive-baselines: 2 / 2
+  b77e725 2026-10-09 feat(eval): them naive baselines + hinh MAE theo horizon
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/feature/khoa-noniid-ci: 11 / 0
+origin/feature/ton-clean-evaluation: 15 / 1
+  75781bf 2026-10-01 modified pdf
+origin/integrate-all: 31 / 0
+origin/khoa: 11 / 0
+origin/main: 0 / 2
+  e48f6fb 2026-11-12 Merge pull request #14 from Shootingstar2608/feat/hcm-real-tomtom-collector
+  f54a065 2026-10-07 Merge pull request #10 from Shootingstar2608/update_new
+origin/merge/week-plan-integration-20260916: 18 / 0
+origin/ton: 28 / 0
+origin/update_new: 2 / 0
+
+4. PHAM VI DON O LUOT NAY
+- Giu nguyen moi thay doi chua commit, raw data va registry frozen. Khong tu dong gop branch remote.
+- Them ignore cache Python/test/coverage va file tam Word.
+- Mau systemd dung %h thay /home/peter; ghi ro checkout/venv can cau hinh trong huong dan. Khong sua unit dang chay.
+- Sua docstring collector cho dung raw directory v2; tach cac statement ghep trong script phan tich.
+- Giu tai lieu team/audit va config/code/tests moi trong danh sach co the commit. Khong dua raw TomTom/METR-LA va processed observed vao Git.
+
+5. CHUAN BI COMMIT/PUSH
+- Review git diff va git status; lua chon tai lieu team/bao cao muon chia se.
+- Stage cac file code/config/tests/docs/deployment da review. Khong can add -f du lieu bi ignore.
+- Xem git diff --cached --stat va git diff --cached --check truoc commit.
+- User tu commit/push branch feat/hcm-real-tomtom-collector. Code cac branch team chua co trong local duoc liet ke o muc 2; ban don nay chua tich hop chung.
+- File synthetic CSV khoang 96 MB da tracked tu truoc; khong phai file moi cua dot don nay va chua bi thay doi.
+
+6. KET QUA XAC MINH
+- pytest local: 113 passed.
+- Ban xuat chi gom file tracked/untracked khong bi ignore: 113 passed; verify_partitions pass 31 artifact; quick_test pass 6/6.
+- Moi file Python trong ban xuat parse thanh cong. Ban xuat dung interpreter/dependency cua .venv hien tai; chua cai lai dependency trong moi truong moi.
+- git diff --check: pass. Quet mau credential tren file text trong pham vi kiem tra khong phat hien key/token that.
+- Kiem tra nay khong chung minh 6 loi benchmark da sua; day la cleanup va doi chieu branch.

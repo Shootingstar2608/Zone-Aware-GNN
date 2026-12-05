@@ -1,0 +1,12 @@
+[Unit]
+Description=Collect scheduled HCM TomTom traffic snapshot with local quota cap
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Zone-Aware_GNN
+EnvironmentFile=%h/.config/zone-aware-gnn/tomtom.env
+ExecStart=%h/Zone-Aware_GNN/venv/bin/python scripts/collect_tomtom_segments.py --once --schedule data/config/hcm_tomtom_collection_schedule.v1.json
+ExecStartPost=%h/Zone-Aware_GNN/venv/bin/python scripts/refresh_hcm_real.py
+TimeoutStartSec=10min

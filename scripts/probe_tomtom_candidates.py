@@ -31,6 +31,7 @@ if COLLECTOR_SPEC is None or COLLECTOR_SPEC.loader is None:
 COLLECTOR = importlib.util.module_from_spec(COLLECTOR_SPEC)
 COLLECTOR_SPEC.loader.exec_module(COLLECTOR)
 request_segment = COLLECTOR.request_segment
+validate_flow = COLLECTOR.validate_flow
 
 
 DEFAULT_CANDIDATES = ROOT / "data/config/hcm_tomtom_replacement_candidates.v1.json"
@@ -112,10 +113,23 @@ def summarise_candidate(candidate: dict[str, Any], result: dict[str, Any],
         "min_distance_to_segment_km": min_distance_to_geometry(candidate, flow),
         "functional_road_class": flow.get("frc"),
         "confidence": flow.get("confidence"),
+        "road_closure": flow.get("roadClosure"),
         "current_speed_kmh": flow.get("currentSpeed"),
         "free_flow_speed_kmh": flow.get("freeFlowSpeed"),
         "returned_segment_coordinates": flow.get("coordinates", {}).get("coordinate"),
     })
+    reasons = []
+    try:
+        validate_flow(candidate, flow)
+    except (ValueError, KeyError, TypeError) as exc:
+        reasons.append(str(exc))
+    if flow.get("roadClosure") is not False:
+        reasons.append("road_not_open")
+    confidence = flow.get("confidence")
+    if not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or confidence < .5:
+        reasons.append("low_or_invalid_confidence")
+    summary["traffic_rejection_reasons"] = reasons
+    summary["usable_traffic_target"] = not reasons
     return summary
 
 
@@ -188,10 +202,10 @@ def main() -> int:
         distance_text = "n/a" if distance is None else f"{distance:.3f} km"
         conflicts = ",".join(row.get("conflicts_with_node_ids", [])
                              + row.get("conflicts_with_candidate_ids", [])) or "none"
-        status = "PASS" if row.get("unique_against_baseline") else "REJECT"
+        status = "PASS" if row.get("unique_against_baseline") and row.get("usable_traffic_target") else "REJECT"
         print(f"{status:6} {row['candidate_id']:<34} distance={distance_text:<9} conflicts={conflicts}")
     print(f"Wrote {output}")
-    return 0 if all(row.get("unique_against_baseline") for row in rows) else 1
+    return 0 if all(row.get("unique_against_baseline") and row.get("usable_traffic_target") for row in rows) else 1
 
 
 if __name__ == "__main__":
