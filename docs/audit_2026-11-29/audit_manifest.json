@@ -1,0 +1,154 @@
+{
+  "audit_date": "2026-11-29",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "commit": "3480620fb59471fcf418abb43bca47d1ea43df5f",
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 94,
+    "elapsed_s": 15.93
+  },
+  "v2_quick_test": "pass",
+  "v2_partition_verification": {
+    "total": 26,
+    "masks": 20,
+    "splits": 1,
+    "drift_specs": 5,
+    "status": "pass"
+  },
+  "tracked_tree_check": "git archive HEAD; v2 quick_test and partition verifier pass using existing Python environment",
+  "smoke": {
+    "seed": 123,
+    "epochs": 1,
+    "models": 8,
+    "status_ok": 8,
+    "purpose": "execution smoke, not final model ranking"
+  },
+  "real_snapshot": {
+    "dataset_id": "hcm_real_tomtom_segments_v1",
+    "dataset_version": "audit-20261129",
+    "schema_version": "1.1.0",
+    "interval_min": 60,
+    "grid_start_utc": "2026-10-24T12:00:00+00:00",
+    "grid_end_utc": "2026-11-29T04:00:00+00:00",
+    "n_nodes": 17,
+    "n_snapshots": 857,
+    "expected_grid_rows": 14569,
+    "observed_rows": 6661,
+    "road_closed_rows": 884,
+    "retrieved_rows": 7545,
+    "missing_rows": 7024,
+    "observed_coverage": 0.45720365158899035,
+    "retrieval_coverage": 0.5178804310522342,
+    "observation_status_counts": {
+      "missing": 7024,
+      "observed": 6661,
+      "road_closed": 884
+    },
+    "complete_snapshots": 428,
+    "partial_snapshots": 19,
+    "empty_snapshots": 410,
+    "duplicate_timestamp_node_keys": 34,
+    "missing_by_reason": {
+      "api_timeout": 46,
+      "network_error": 280,
+      "not_collected": 6698
+    },
+    "quality_flag_counts": {
+      "api_timeout": 46,
+      "duplicate_observation": 34,
+      "network_error": 280,
+      "not_applicable_traffic_metrics": 884,
+      "not_collected": 6698,
+      "partial_snapshot": 7024,
+      "road_closure": 884
+    },
+    "speed_kmh": {
+      "min": 5.0,
+      "max": 48.0,
+      "mean": 30.164689986488515
+    },
+    "confidence": {
+      "min": 0.535545,
+      "max": 1.0,
+      "mean": 0.9899601032877946
+    },
+    "observed_config_hashes": [
+      "b8811c5a6da777123d71d1184a4fe5b1b7ab57cdfdf92cf1482d221977684178"
+    ],
+    "canonical_csv_sha256": "49a6c993aecedcf4cf3a9b069c6635ee745cba8f1d59918e3816821810506064",
+    "raw_csv_sha256": "09e6e866d0e2727edaea6e57665af302b08d0533e895c8aafdc5997c3698b688",
+    "error_log_sha256": "17be016fff5539571bf807c62395cb8614c71839bece1a18e89e89b5f8bfaea4",
+    "registry_config_sha256": "b8811c5a6da777123d71d1184a4fe5b1b7ab57cdfdf92cf1482d221977684178",
+    "scope_note": "Rebuilt from local raw files on 2026-11-29; source CSV may continue to change. Aggregated audit snapshot; not a data redistribution permission."
+  },
+  "code_evidence": {
+    "lstm_axes": {
+      "actual": [
+        [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            2.0,
+            10.0
+          ],
+          [
+            11.0,
+            12.0
+          ]
+        ]
+      ],
+      "expected": [
+        [
+          [
+            0.0,
+            10.0
+          ],
+          [
+            1.0,
+            11.0
+          ],
+          [
+            2.0,
+            12.0
+          ]
+        ]
+      ]
+    },
+    "noniid_persistence_units": {
+      "all_inputs_observed": true,
+      "runner_MAE": 1.4995932579040527,
+      "raw_units_MAE": 0.26378875970840454
+    },
+    "hidden_label_access": {
+      "hidden_node": 0,
+      "original_MAE": 0.25122198462486267,
+      "MAE_after_adding_1000_to_hidden_train_labels": 59.06068420410156
+    },
+    "zone_dependence": {
+      "zone_concat": 0.0,
+      "zone_weight": 1.116310954093933,
+      "zone_full": 0.732674241065979
+    },
+    "partition_gap_boundary": {
+      "validator_accepts_start_distance_35": true,
+      "window_width": 36,
+      "shared_raw_snapshot": 35
+    },
+    "frozen_gap_boundary_accepted": true,
+    "seasonal_naive": {
+      "MAE": 0.06633187085390091,
+      "latest_used_timestamp_relative_to_first_forecast_step": -73,
+      "causal_current_setting": true,
+      "neural_history_hours": 3.0,
+      "seasonal_lag_hours": 24
+    },
+    "actual_split_sizes": [
+      1857,
+      265,
+      461
+    ]
+  },
+  "source_code_modified": false
+}

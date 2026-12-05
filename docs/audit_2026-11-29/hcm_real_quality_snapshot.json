@@ -1,0 +1,58 @@
+{
+  "dataset_id": "hcm_real_tomtom_segments_v1",
+  "dataset_version": "audit-20261129",
+  "schema_version": "1.1.0",
+  "interval_min": 60,
+  "grid_start_utc": "2026-10-24T12:00:00+00:00",
+  "grid_end_utc": "2026-11-29T04:00:00+00:00",
+  "n_nodes": 17,
+  "n_snapshots": 857,
+  "expected_grid_rows": 14569,
+  "observed_rows": 6661,
+  "road_closed_rows": 884,
+  "retrieved_rows": 7545,
+  "missing_rows": 7024,
+  "observed_coverage": 0.45720365158899035,
+  "retrieval_coverage": 0.5178804310522342,
+  "observation_status_counts": {
+    "missing": 7024,
+    "observed": 6661,
+    "road_closed": 884
+  },
+  "complete_snapshots": 428,
+  "partial_snapshots": 19,
+  "empty_snapshots": 410,
+  "duplicate_timestamp_node_keys": 34,
+  "missing_by_reason": {
+    "api_timeout": 46,
+    "network_error": 280,
+    "not_collected": 6698
+  },
+  "quality_flag_counts": {
+    "api_timeout": 46,
+    "duplicate_observation": 34,
+    "network_error": 280,
+    "not_applicable_traffic_metrics": 884,
+    "not_collected": 6698,
+    "partial_snapshot": 7024,
+    "road_closure": 884
+  },
+  "speed_kmh": {
+    "min": 5.0,
+    "max": 48.0,
+    "mean": 30.164689986488515
+  },
+  "confidence": {
+    "min": 0.535545,
+    "max": 1.0,
+    "mean": 0.9899601032877946
+  },
+  "observed_config_hashes": [
+    "b8811c5a6da777123d71d1184a4fe5b1b7ab57cdfdf92cf1482d221977684178"
+  ],
+  "canonical_csv_sha256": "49a6c993aecedcf4cf3a9b069c6635ee745cba8f1d59918e3816821810506064",
+  "raw_csv_sha256": "09e6e866d0e2727edaea6e57665af302b08d0533e895c8aafdc5997c3698b688",
+  "error_log_sha256": "17be016fff5539571bf807c62395cb8614c71839bece1a18e89e89b5f8bfaea4",
+  "registry_config_sha256": "b8811c5a6da777123d71d1184a4fe5b1b7ab57cdfdf92cf1482d221977684178",
+  "scope_note": "Rebuilt from local raw files on 2026-11-29; source CSV may continue to change. Aggregated audit snapshot; not a data redistribution permission."
+}

@@ -1,0 +1,108 @@
+{
+  "created_at_utc": "2026-11-30T07:12:46.055463+00:00",
+  "hcm_real": {
+    "snapshots": 4,
+    "rows": 68,
+    "latest_local": "2026-11-30T14:00:10.769905+07:00",
+    "schedule": {
+      "schedule_version": "bounded-burst-v1",
+      "created_at_utc": "2026-11-30T05:14:00+00:00",
+      "fast_interval_min": 15,
+      "fast_until_utc": "2026-12-03T07:15:00+00:00",
+      "steady_interval_min": 60,
+      "monthly_local_attempt_cap": 18000,
+      "allowance_reference": {
+        "url": "https://docs.tomtom.com/pricing",
+        "checked_on": "2026-11-30",
+        "public_flow_segment_free_monthly": 20000,
+        "account_specific_allowance_verified": false
+      },
+      "note": "Cap counts this collector and conservatively seeds its historical raw requests. Other account consumers are outside local accounting; do not treat this as a billing guarantee. Frozen segment registry is unchanged.",
+      "effective_start_utc": "2026-11-30T07:15:00+00:00"
+    },
+    "observations_per_snapshot": 17,
+    "daily_capacity_fast": 96,
+    "daily_capacity_steady": 24,
+    "thirty_day_base_requests_if_one_72h_burst": 15912,
+    "daily_capacity_excludes_failure_retry_and_machine_downtime": true
+  },
+  "external_observed": {
+    "dataset": "METR-LA",
+    "N": 207,
+    "snapshots": 34272,
+    "equivalent_days": 119.0,
+    "samples": 34249,
+    "split_sizes": {
+      "train": 23974,
+      "validation": 3424,
+      "test": 6805
+    },
+    "invalid_speed_fraction": 0.08109350825676487,
+    "values_sha256": "f6765cda43b58b42f8d40eb405249f25f68b4b1ceb12c214dd7391a202fd5ba1",
+    "adjacency_sha256": "e87344b0a792e1eb5ff884e892ffbfbdd642fbb66c56fd739fd271a55279f825",
+    "first_sample_shapes": {
+      "X": [
+        207,
+        12,
+        3
+      ],
+      "Y": [
+        207,
+        12
+      ],
+      "Y_valid": [
+        207,
+        12
+      ]
+    },
+    "persistence": {
+      "train": {
+        "valid_targets": 54680292,
+        "possible_targets": 59551416,
+        "MAE": 4.004866727633701,
+        "RMSE": 7.756614363133741,
+        "WAPE": 6.836335516455624,
+        "horizon_MAE": {
+          "15min": 3.33888445067745,
+          "30min": 3.9819996710240804,
+          "60min": 5.015834811944499
+        }
+      },
+      "validation": {
+        "valid_targets": 7814141,
+        "possible_targets": 8505216,
+        "MAE": 3.795755963045125,
+        "RMSE": 7.531430962363988,
+        "WAPE": 6.433312933014597,
+        "horizon_MAE": {
+          "15min": 3.1852430123564575,
+          "30min": 3.7700533784959007,
+          "60min": 4.734968321078423
+        }
+      },
+      "test": {
+        "valid_targets": 14576027,
+        "possible_targets": 16903620,
+        "MAE": 4.177375837219588,
+        "RMSE": 8.049273403583298,
+        "WAPE": 7.2312166855189135,
+        "horizon_MAE": {
+          "15min": 3.460253916462942,
+          "30min": 4.144172826515982,
+          "60min": 5.296405055389682
+        }
+      }
+    }
+  },
+  "limitations": [
+    "More samples per hour do not replace observing multiple weekdays/weekends.",
+    "METR-LA is Los Angeles observed traffic; it has no HCM OSM-zone labels.",
+    "Quota cap is local to the scheduled collector; account allowance and other applications are not verified.",
+    "Neural model comparisons still require fixing previously audited benchmark errors."
+  ],
+  "commands": [
+    "python scripts/download_metr_la.py",
+    "python scripts/prepare_metr_la.py",
+    "python scripts/refresh_hcm_real.py"
+  ]
+}

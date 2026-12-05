@@ -1,0 +1,322 @@
+{
+  "overall_score": 0.9394405981679753,
+  "results": {
+    "completeness": {
+      "score": 1.0,
+      "details": {
+        "processed": {
+          "warnings": [],
+          "n_samples": 637,
+          "n_nodes": 17,
+          "nan_rates": {
+            "X": 0.0,
+            "Y": 0.0,
+            "A": 0.0,
+            "Z": 0.0
+          },
+          "zero_rates": {
+            "X": 0.0,
+            "Y": 0.0
+          },
+          "inf_rates": {
+            "X": 0.0,
+            "Y": 0.0
+          },
+          "shape_valid": true,
+          "missing_keys": [],
+          "score": 1.0
+        },
+        "zone_tensor": {
+          "n_nodes": 17,
+          "n_zone_types": 8,
+          "nan_rate": 0.0,
+          "nodes_no_zone": 0,
+          "coverage": 1.0,
+          "score": 1.0
+        }
+      },
+      "warnings": [],
+      "info": [
+        "Dataset: 637 samples, 17 nodes",
+        "Zone tensor: 17 nodes \u00d7 8 zone types"
+      ]
+    },
+    "validity": {
+      "score": 1.0,
+      "details": {
+        "X_features": {
+          "warnings": [],
+          "has_nan": false,
+          "has_inf": false,
+          "feature_violations": {
+            "congestion_ratio": {
+              "range": [
+                0.0,
+                5.0
+              ],
+              "total": 129948,
+              "below_min": 0,
+              "above_max": 0,
+              "violation_rate": 0.0,
+              "actual_range": [
+                0.960812509059906,
+                2.542562484741211
+              ]
+            },
+            "traffic_delay_s": {
+              "range": [
+                0.0,
+                7200.0
+              ],
+              "total": 129948,
+              "below_min": 0,
+              "above_max": 0,
+              "violation_rate": 0.0,
+              "actual_range": [
+                0.03125,
+                1471.268798828125
+              ]
+            },
+            "travel_time_s": {
+              "range": [
+                0.0,
+                10800.0
+              ],
+              "total": 129948,
+              "below_min": 0,
+              "above_max": 0,
+              "violation_rate": 0.0,
+              "actual_range": [
+                535.2437744140625,
+                2414.324951171875
+              ]
+            },
+            "ff_ratio": {
+              "range": [
+                0.5,
+                10.0
+              ],
+              "total": 129948,
+              "below_min": 0,
+              "above_max": 0,
+              "violation_rate": 0.0,
+              "actual_range": [
+                0.9608085751533508,
+                2.5425519943237305
+              ]
+            }
+          },
+          "score": 1.0
+        },
+        "adjacency": {
+          "warnings": [],
+          "is_square": true,
+          "range": [
+            0.0,
+            0.27715563774108887
+          ],
+          "in_01_range": true,
+          "diagonal_mean": 0.0,
+          "has_self_loops": false,
+          "density": 0.9411764705882353,
+          "n_nonzero": 272,
+          "score": 1.0
+        },
+        "zone_tensor": {
+          "is_binary": true,
+          "unique_values": [
+            0.0,
+            1.0
+          ],
+          "nodes_without_zone": 0,
+          "min_zones_per_node": 1,
+          "max_zones_per_node": 6,
+          "mean_zones_per_node": 3.470588207244873,
+          "score": 1.0
+        },
+        "Y_target": {
+          "warnings": [],
+          "has_nan": false,
+          "has_inf": false,
+          "range": [
+            0.960812509059906,
+            2.542562484741211
+          ],
+          "mean": 1.266124963760376,
+          "n_negative": 0,
+          "n_extreme_high": 0,
+          "score": 1.0
+        }
+      },
+      "warnings": [],
+      "info": []
+    },
+    "consistency": {
+      "score": 0.9591601300199388,
+      "details": {
+        "adjacency_consistency": {
+          "warnings": [],
+          "mean_asymmetry": 0.020368,
+          "max_asymmetry": 0.110198,
+          "triangle_inequality": {
+            "violations": 94,
+            "total_triplets": 4080,
+            "violation_rate": 0.02303921568627451
+          },
+          "row_sum_stats": {
+            "mean": 1.0,
+            "std": 3.942476567431186e-08,
+            "min": 0.9999999403953552,
+            "max": 1.0000001192092896
+          },
+          "score": 0.8866405200797554
+        },
+        "feature_consistency": {
+          "cr_ff_correlation": 1.0,
+          "cr_ff_consistent": true,
+          "temporal_smoothness": {
+            "mean_step_change": 0.048065,
+            "max_step_change": 1.3244
+          },
+          "score": 1.0
+        },
+        "cross_source": {
+          "warnings": [],
+          "info": [
+            "\u0110\u00e3 \u0111\u1ed1i chi\u1ebfu cross-source OSRM v\u00e0 TomTom th\u00e0nh c\u00f4ng."
+          ],
+          "score": 0.95,
+          "max_v_limit": 80
+        },
+        "zone_node_consistency": {
+          "n_matched_nodes": 17,
+          "n_total_nodes": 17,
+          "score": 1.0
+        }
+      },
+      "warnings": [],
+      "info": [
+        "\u0110\u00e3 \u0111\u1ed1i chi\u1ebfu cross-source OSRM v\u00e0 TomTom th\u00e0nh c\u00f4ng."
+      ]
+    },
+    "freshness": {
+      "score": 0.8257,
+      "details": {
+        "time_label_distribution": {
+          "label_distribution": {
+            "night": {
+              "count": 157,
+              "ratio": 0.24646781789638933
+            },
+            "rush_morning": {
+              "count": 0,
+              "ratio": 0.0
+            },
+            "rush_evening": {
+              "count": 0,
+              "ratio": 0.0
+            },
+            "normal": {
+              "count": 480,
+              "ratio": 0.7535321821036107
+            }
+          },
+          "total_samples": 637,
+          "entropy": 0.8056,
+          "max_entropy": 2.0,
+          "entropy_ratio": 0.4028,
+          "score": 0.4028
+        },
+        "hour_dow_coverage": {
+          "warnings": [],
+          "info": [
+            "\u26a0\ufe0f B\u1ecf qua \u0111o hour/dow coverage do graph_dataset.pt kh\u00f4ng c\u00f3 tr\u01b0\u1eddng 'hour' v\u00e0 'dow'."
+          ],
+          "score": 1.0
+        },
+        "temporal_coverage": {
+          "estimated_total_timesteps": 672,
+          "estimated_duration_hours": 56.0,
+          "daily_coverage_ratio": 1.0,
+          "estimated_days": 2.3,
+          "score": 1.0
+        },
+        "raw_timestamps": {
+          "warnings": [],
+          "info": [
+            "Kho\u1ea3ng c\u00e1ch gi\u1eefa c\u00e1c snapshot \u0111\u1ea1t chu\u1ea9n (5 ph\u00fat/l\u1ea7n)."
+          ],
+          "score": 0.9
+        }
+      },
+      "warnings": [],
+      "info": [
+        "Kho\u1ea3ng c\u00e1ch gi\u1eefa c\u00e1c snapshot \u0111\u1ea1t chu\u1ea9n (5 ph\u00fat/l\u1ea7n)."
+      ]
+    },
+    "source_reliability": {
+      "score": 0.9123428608199378,
+      "details": {
+        "osrm": {
+          "mean_relative_asymmetry": 0.3008,
+          "n_isolated_nodes": 0,
+          "min_out_degree": 16,
+          "max_out_degree": 16,
+          "weight_cv": 0.5729,
+          "score": 0.8360606961780124
+        },
+        "tomtom": {
+          "warnings": [],
+          "per_node_stats": {
+            "mean_cr": 1.2537815570831299,
+            "mean_std": 0.32287928462028503,
+            "max_std": 0.34365737438201904
+          },
+          "mean_cv_per_node": 0.2575,
+          "repeated_value_rate": 0.0009,
+          "score": 0.9351759455927138
+        },
+        "osm_zones": {
+          "coverage": 1.0,
+          "zone_diversity": 0.9316,
+          "zone_count_distribution": {
+            "1": 1,
+            "2": 3,
+            "3": 5,
+            "4": 4,
+            "5": 3,
+            "6": 1
+          },
+          "mean_zones_per_node": 3.47,
+          "zone_type_coverage": {
+            "commercial": 13,
+            "residential": 13,
+            "industrial": 3,
+            "school": 8,
+            "university": 4,
+            "hospital": 4,
+            "transport": 10,
+            "park": 4
+          },
+          "score": 0.9657919406890869
+        }
+      },
+      "warnings": [],
+      "info": [
+        "OSRM reliability: 0.84",
+        "TomTom reliability: 0.94",
+        "OSM zone reliability: 0.97"
+      ]
+    }
+  },
+  "data_summary": {
+    "available": {
+      "graph_dataset.pt": true,
+      "meta.json": true,
+      "hcm_osrm_dataset.csv (raw)": true,
+      "tomtom_traffic.csv (raw)": true,
+      "zone_labels.csv (raw)": true
+    }
+  },
+  "timestamp": "2026-11-29T11:03:27.888736"
+}

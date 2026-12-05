@@ -56,3 +56,14 @@ def test_cli_accepts_a_relative_candidate_path_without_an_api_key():
     )
     assert result.returncode == 2
     assert "Missing TOMTOM_API_KEY" in result.stderr
+
+
+def test_unique_closed_segment_is_not_an_eligible_replacement():
+    candidate = {"candidate_id": "candidate", "replace_node_id": "a", "target_road_name": "Road", "lat": 10., "lon": 106.}
+    result = {"ok": True, "status": 200, "payload": {"flowSegmentData": {
+        "openlr": "unique", "roadClosure": True, "confidence": .9,
+        "coordinates": {"coordinate": [{"latitude": 10., "longitude": 106.}]}}}}
+    summary = probe.summarise_candidate(candidate, result, {})
+    assert summary["unique_against_baseline"]
+    assert not summary["usable_traffic_target"]
+    assert "road_not_open" in summary["traffic_rejection_reasons"]

@@ -1,0 +1,259 @@
+{
+  "investigation_date": "2026-11-30",
+  "queried_at_utc": "2026-11-30T08:30:37.593425+00:00",
+  "finding": "At the same old anchors, changing zoom from 10 to 18 returned different OpenLR fragments, shorter geometry and different closure flags. This does not validate historical closure flags or prove the old provider flags are false.",
+  "flow_comparison": [
+    {
+      "registry": "v1",
+      "node": "district_1",
+      "zoom": 10,
+      "http_ok": true,
+      "status": 200,
+      "closure": true,
+      "speed": 17,
+      "travel_time_s": 2296,
+      "confidence": 0.943618,
+      "openlr": "C0vhRgeowRNYGvqTAIkSWgb+3wCdEloH/pkAwxJaDf2SAUgTWgv90QEtE1oK/g0BCRNaCf44APgSWgX+/wCGE1sE/xgAfBNaBf8TAHsTWgP/SwBgE1oU/239XBJOOgNP9FkTHg==",
+      "matches_registry": true,
+      "polyline_length_km": 10.846105959399429,
+      "distance_to_anchor_km": 0.018386671409826652
+    },
+    {
+      "registry": "v1",
+      "node": "ben_thanh_market",
+      "zoom": 10,
+      "http_ok": true,
+      "status": 200,
+      "closure": true,
+      "speed": 23,
+      "travel_time_s": 2212,
+      "confidence": 0.874186,
+      "openlr": "C0vQZQe2WhJNCwE+/gESTU0HWPIbEk6YG6PythMY",
+      "matches_registry": true,
+      "polyline_length_km": 14.133351239201055,
+      "distance_to_anchor_km": 0.09826530951110815
+    },
+    {
+      "registry": "v1",
+      "node": "district_1",
+      "zoom": 18,
+      "http_ok": true,
+      "status": 200,
+      "closure": false,
+      "speed": 12,
+      "travel_time_s": 239,
+      "confidence": 0.97,
+      "openlr": "C0vgOgeppzPTDf3F/kszBA==",
+      "matches_registry": false,
+      "polyline_length_km": 0.7971119762584166,
+      "distance_to_anchor_km": 0.0021375029895669855
+    },
+    {
+      "registry": "v1",
+      "node": "ben_thanh_market",
+      "zoom": 18,
+      "http_ok": true,
+      "status": 200,
+      "closure": false,
+      "speed": 14,
+      "travel_time_s": 154,
+      "confidence": 0.897351,
+      "openlr": "C0vgfQepnTvzCv53/ow7BA==",
+      "matches_registry": false,
+      "polyline_length_km": 0.5991016759207285,
+      "distance_to_anchor_km": 0.06626458721971082
+    },
+    {
+      "registry": "v2",
+      "node": "district_1",
+      "zoom": 10,
+      "http_ok": true,
+      "status": 200,
+      "closure": false,
+      "speed": 8,
+      "travel_time_s": 989,
+      "confidence": 0.99388,
+      "openlr": "C0vgmQeoxyOdJfsfBd4jCw==",
+      "matches_registry": true,
+      "polyline_length_km": 2.198440471926945,
+      "distance_to_anchor_km": 0.007737908313789404
+    },
+    {
+      "registry": "v2",
+      "node": "ben_thanh_market",
+      "zoom": 10,
+      "http_ok": true,
+      "status": 200,
+      "closure": false,
+      "speed": 10,
+      "travel_time_s": 530,
+      "confidence": 0.986636,
+      "openlr": "C0vdVQeoVCOKGQSoAEobHQ==",
+      "matches_registry": true,
+      "polyline_length_km": 1.4745866008227737,
+      "distance_to_anchor_km": 0.017200298232931975
+    }
+  ],
+  "incidents_check": {
+    "http_ok": true,
+    "category": "RoadClosure",
+    "bbox": [
+      106.6,
+      10.74,
+      106.73,
+      10.86
+    ],
+    "current_event_count": 0,
+    "limitation": "A current empty incident response cannot disprove past closures or establish complete coverage."
+  },
+  "historical_numeric_screen": {
+    "study": "closure-policy-sensitivity",
+    "source_csv_sha256": "1fe11c38b56d0700d3feb8dea5453ec0dc93dcf79d68812663ef2fb9b93a39ea",
+    "raw_rows": 7715,
+    "hourly_retrieved_rows": 7681,
+    "min_confidence": 0.5,
+    "per_node": {
+      "ben_thanh_market": {
+        "retrieved_hourly_rows": 450,
+        "reported_closed_rows": 450,
+        "open_road_eligible_rows": 0,
+        "numeric_eligible_rows_including_closed": 450
+      },
+      "binh_thanh": {
+        "retrieved_hourly_rows": 451,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 451,
+        "numeric_eligible_rows_including_closed": 451
+      },
+      "district_1": {
+        "retrieved_hourly_rows": 449,
+        "reported_closed_rows": 449,
+        "open_road_eligible_rows": 0,
+        "numeric_eligible_rows_including_closed": 449
+      },
+      "district_3": {
+        "retrieved_hourly_rows": 448,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 448,
+        "numeric_eligible_rows_including_closed": 448
+      },
+      "district_5": {
+        "retrieved_hourly_rows": 449,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 449,
+        "numeric_eligible_rows_including_closed": 449
+      },
+      "eastern_bus_station": {
+        "retrieved_hourly_rows": 453,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 453,
+        "numeric_eligible_rows_including_closed": 453
+      },
+      "hang_xanh": {
+        "retrieved_hourly_rows": 452,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 452,
+        "numeric_eligible_rows_including_closed": 452
+      },
+      "high_tech_park": {
+        "retrieved_hourly_rows": 453,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 453,
+        "numeric_eligible_rows_including_closed": 453
+      },
+      "landmark_81": {
+        "retrieved_hourly_rows": 452,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 452,
+        "numeric_eligible_rows_including_closed": 452
+      },
+      "linh_trung": {
+        "retrieved_hourly_rows": 453,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 453,
+        "numeric_eligible_rows_including_closed": 453
+      },
+      "pham_van_dong": {
+        "retrieved_hourly_rows": 453,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 453,
+        "numeric_eligible_rows_including_closed": 453
+      },
+      "saigon_bridge": {
+        "retrieved_hourly_rows": 452,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 452,
+        "numeric_eligible_rows_including_closed": 452
+      },
+      "suoi_tien": {
+        "retrieved_hourly_rows": 453,
+        "reported_closed_rows": 1,
+        "open_road_eligible_rows": 452,
+        "numeric_eligible_rows_including_closed": 453
+      },
+      "tan_son_nhat_airport": {
+        "retrieved_hourly_rows": 452,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 452,
+        "numeric_eligible_rows_including_closed": 452
+      },
+      "thu_duc": {
+        "retrieved_hourly_rows": 451,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 451,
+        "numeric_eligible_rows_including_closed": 451
+      },
+      "thu_thiem_tunnel": {
+        "retrieved_hourly_rows": 455,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 455,
+        "numeric_eligible_rows_including_closed": 455
+      },
+      "vnu_hcm": {
+        "retrieved_hourly_rows": 455,
+        "reported_closed_rows": 0,
+        "open_road_eligible_rows": 455,
+        "numeric_eligible_rows_including_closed": 455
+      }
+    },
+    "totals": {
+      "retrieved_hourly_rows": 7681,
+      "reported_closed_rows": 900,
+      "open_road_eligible_rows": 6781,
+      "numeric_eligible_rows_including_closed": 7681
+    },
+    "preserved_fields": [
+      "road_closure",
+      "reported speed/travel time",
+      "raw_response_file",
+      "config_sha256"
+    ],
+    "warning": "Exploratory eligibility comparison only. Numeric pass does not prove an API-reported speed is valid physical ground truth. No production mask/schema/registry was changed. Missing time/node rows are not created in this study CSV.",
+    "output_sha256": "f64e67d764a491d15036df2345d8392178e7e875430c8123c5385ae523c13b80"
+  },
+  "recommendation": {
+    "raw_flag": "Preserve the provider flag unchanged.",
+    "reported_numbers": "Preserve the provider speed/time/confidence separately from task-specific masks.",
+    "primary_policy": "Until semantics are verified, keep strict masks as a declared open-road policy, not a provider rule that speed fields are absent or necessarily invalid.",
+    "exploratory_policy": "Use a separate numeric-eligible sensitivity view that retains closure flags. Do not claim its speeds are independently validated physical truth.",
+    "registry": "No current registry or collector zoom changed. Zoom changes segment identity and require a new version/manifest; do not splice histories."
+  },
+  "sources": [
+    {
+      "title": "Flow Segment Data",
+      "url": "https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-flow/flow-segment-data"
+    },
+    {
+      "title": "Intermediate Traffic FAQ (different API family; contextual only)",
+      "url": "https://docs.tomtom.com/intermediate-traffic-service/documentation/faq"
+    },
+    {
+      "title": "Incident Details",
+      "url": "https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-incidents/incident-details"
+    },
+    {
+      "title": "Route Monitoring (different API; its zero-speed rule must not be transplanted)",
+      "url": "https://docs.tomtom.com/route-monitoring/documentation/routes-service/routes"
+    }
+  ]
+}
