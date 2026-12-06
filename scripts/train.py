@@ -32,6 +32,7 @@ from utils.eval_protocol import (
     compute_metrics,
     compute_zone_stratified_metrics,
     evaluate_with_inverse,
+    resolve_mape_eps,
     MAPE_EPS,
     PURGE_GAP_DEFAULT,
     TRAIN_RATIO as _TRAIN_RATIO,
@@ -46,7 +47,15 @@ from models.time_zone_aware_gnn import (
     SinusoidalZoneAwareAHGNN,
 )  # Bảo
 from models.temporal_wrappers import TemporalGraphWrapper
-from utils.history import naive_forecast, unflatten_history
+from utils.history import (
+    derive_runner_access_masks,
+    evaluate_naive_baseline,
+    extract_dataset_timestamps,
+    prepare_neural_input_tensor,
+    resolve_dataset_contract,
+    slice_causal_timestamps,
+    unflatten_history,
+)
 from utils.benchmark_protocol import load_frozen_splits
 
 # ──────────────────────────────────────────────
@@ -215,30 +224,50 @@ def train_one_epoch(model, loader, optimizer, A, Z, device, lambda_cos=LAMBDA_CO
     total_loss = 0.0
     total_huber = 0.0
     total_cos = 0.0
-    for X_b, Y_b, T_b in loader:
+    for batch in loader:
+        if len(batch) == 4:
+            X_b, Y_b, T_b, M_b = batch
+            M_b = M_b.to(device)
+        else:
+            X_b, Y_b, T_b = batch
+            M_b = None
+
         X_b, Y_b, T_b = X_b.to(device), Y_b.to(device), T_b.to(device)
         pred = model(X_b, Z, T_b, A)
-        huber_loss = nn.HuberLoss()(pred, Y_b)
 
-        # Bảo — Cosine Regularization: ép zone khác nhau ra xa nhau
-        z_emb = get_zone_embeddings(model, Z, T_b)
-        if z_emb is not None and lambda_cos > 0:
-            cos_reg = compute_cosine_reg(z_emb, Z)
-            loss = huber_loss + lambda_cos * cos_reg
+        if M_b is None:
+            valid_mask = torch.isfinite(Y_b)
+        elif M_b.ndim == 2:
+            valid_mask = M_b.to(dtype=torch.bool).unsqueeze(-1).expand_as(Y_b) & torch.isfinite(Y_b)
+        elif M_b.shape == Y_b.shape:
+            valid_mask = M_b.to(dtype=torch.bool) & torch.isfinite(Y_b)
         else:
+            raise ValueError(f"M_b shape {tuple(M_b.shape)} incompatible with Y_b shape {tuple(Y_b.shape)}")
+
+        if bool(valid_mask.any()):
+            huber_loss = nn.HuberLoss()(pred[valid_mask], Y_b[valid_mask])
+            z_emb = get_zone_embeddings(model, Z, T_b)
+            if z_emb is not None and lambda_cos > 0:
+                cos_reg = compute_cosine_reg(z_emb, Z)
+                loss = huber_loss + lambda_cos * cos_reg
+            else:
+                cos_reg = torch.zeros((), device=device)
+                loss = huber_loss
+
+            optimizer.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+            optimizer.step()
+        else:
+            huber_loss = torch.zeros((), device=device)
             cos_reg = torch.zeros((), device=device)
             loss = huber_loss
-
-        optimizer.zero_grad()
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
-        optimizer.step()
 
         total_loss += loss.item()
         total_huber += huber_loss.item()
         total_cos += cos_reg.item()
 
-    n = len(loader)
+    n = max(len(loader), 1)
     return {
         "loss": total_loss / n,
         "huber": total_huber / n,
@@ -378,7 +407,8 @@ def set_seed(seed=42):
 
 
 def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LAMBDA_COS,
-                   frozen_splits=None):
+                   frozen_splits=None, data_dir=None, history_policy="train_only",
+                   M_history_access=None, M_x_access=None, M_train_access=None):
     set_seed(42)
     use_zone_emb, use_zone_weight, use_zone_adj = ablation_cfg
 
@@ -396,7 +426,10 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
     )
     print(f"{'='*55}")
 
-    X = unflatten_history(dataset_dict["X"], meta)
+    resolved_meta, M_x_valid, M_y_valid = resolve_dataset_contract(
+        dataset_dict, meta, data_dir=data_dir
+    )
+    X = unflatten_history(dataset_dict["X"], resolved_meta)
     Y = dataset_dict["Y"]
     TL = dataset_dict["time_labels"]
     A = dataset_dict["A"].to(DEVICE)
@@ -405,7 +438,7 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
     S = X.size(0)
 
     # ── Chronological Split với Purge Gap (Tôn) ─────────────────────────
-    purge_gap = meta["T_in"] + meta["T_out"] - 1
+    purge_gap = resolved_meta["T_in"] + resolved_meta["T_out"] - 1
     if frozen_splits is None:
         train_idx, val_idx, test_idx = chronological_split(
             S, TRAIN_RATIO, VAL_RATIO, purge_gap=purge_gap
@@ -418,37 +451,108 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
         f" (bỏ {2 * purge_gap} mẫu purge)"
     )
 
-    if variant_name in NAIVE_BASELINE_NAMES:
-        pred = naive_forecast(variant_name, X, Y, train_idx, test_idx, meta)
-        true = Y[test_idx]
-        metrics = compute_metrics(pred, true)
-        zone_metrics = compute_zone_stratified_metrics(pred, true, Z.cpu(), meta["zone_types"])
-        print(f"  Naive baseline {variant_name}: MAE={metrics['MAE']:.4f} | RMSE={metrics['RMSE']:.4f}")
-        return {**metrics, **zone_metrics, "variant": variant_name, "n_params": 0, "lambda_cos": 0.0}
+    masks = derive_runner_access_masks(
+        S=S,
+        N=resolved_meta["N"],
+        T_in=resolved_meta["T_in"],
+        T_out=resolved_meta["T_out"],
+        F=resolved_meta["F"],
+        train_idx=train_idx,
+        eval_idx=test_idx,
+        M_x_valid=M_x_valid,
+        M_y_valid=M_y_valid,
+        M_x_access=M_x_access,
+        M_train_access=M_train_access,
+    )
 
-    # ── Z-Score Normalization — fit CHỈ trên train (Tôn) ────────────────
+    if variant_name in NAIVE_BASELINE_NAMES:
+        if history_policy != "train_only" and M_history_access is None:
+            raise ValueError(
+                f"history_policy={history_policy!r} requires explicit M_history_access; "
+                "refusing to open validation/test labels implicitly."
+            )
+        ts_bundle = extract_dataset_timestamps(dataset_dict, resolved_meta)
+        ts_kwargs = slice_causal_timestamps(
+            ts_bundle,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            include_history=(history_policy != "train_only"),
+        )
+
+        y_hist_masked = None
+        mh_eff = M_history_access
+        if history_policy != "train_only" and M_history_access is not None:
+            mh_eff = M_history_access.detach().cpu() & M_y_valid.detach().cpu()
+            y_hist_masked = torch.where(mh_eff, Y.detach().cpu().float(), torch.tensor(float("nan")))
+
+        _, metrics, zone_metrics, diag = evaluate_naive_baseline(
+            variant_name,
+            X_eval_raw=X[test_idx],
+            Y_train_raw=Y[train_idx],
+            Y_eval=Y[test_idx],
+            Y_history=y_hist_masked,
+            Z=Z,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            meta=resolved_meta,
+            M_x_valid=M_x_valid[test_idx],
+            M_y_valid=M_y_valid[train_idx],
+            M_x_access=masks["M_x_access"][test_idx],
+            M_train_access=masks["M_train_access"][train_idx],
+            M_history_access=mh_eff,
+            M_history_valid=M_y_valid if history_policy != "train_only" else None,
+            M_eval_y=masks["M_eval_y"],
+            history_policy=history_policy,
+            data_dir=data_dir,
+            **ts_kwargs,
+        )
+        print(f"  Naive baseline {variant_name} ({diag['target_unit']}): MAE={metrics['MAE']:.4f} | RMSE={metrics['RMSE']:.4f}")
+        return {
+            **metrics,
+            **zone_metrics,
+            "variant": variant_name,
+            "n_params": 0,
+            "lambda_cos": 0.0,
+            "target_name": diag["target_name"],
+            "target_unit": diag["target_unit"],
+            "interval_min": diag["interval_min"],
+            "history_policy": diag["history_policy"],
+            "metadata_source": diag["metadata_source"],
+            "validity_source": diag["validity_source"],
+            "fallback_fraction": diag["fallback_fraction"],
+        }
+
+    # ── Z-Score Normalization — fit CHỈ trên train hợp lệ, hữu hạn, được phép ─
     x_normalizer, y_normalizer, X_norm, Y_norm = fit_normalizers(
-        X, Y, train_idx
+        X, Y, train_idx, x_valid=masks["M_x"], y_valid=masks["M_train_y"]
     )
 
     print(f"  [Norm-X] {x_normalizer}")
     print(f"  [Norm-Y] {y_normalizer}")
 
-    # Lưu stats để dùng lại khi inference (chỉ lưu với zone_full)
+    # Lưu stats để dùng lại khi inference (chỉ lưu với zone_full khi all-valid)
     if variant_name == "zone_full":
+        os.makedirs(NORMALIZER_DIR, exist_ok=True)
         x_normalizer.save(os.path.join(NORMALIZER_DIR, "x_normalizer.pt"))
         y_normalizer.save(os.path.join(NORMALIZER_DIR, "y_normalizer.pt"))
 
-    full_ds = TensorDataset(X_norm, Y_norm, TL)
-    train_ds = Subset(full_ds, train_idx)
-    val_ds   = Subset(full_ds, val_idx)
-    test_ds  = Subset(full_ds, test_idx)
+    X_model, mask_info = prepare_neural_input_tensor(
+        X_norm, masks["M_x"], target_feature=resolved_meta["target_feature"], force_flag=False
+    )
+    model_meta = dict(resolved_meta)
+    model_meta["F"] = X_model.shape[-1]
+
+    train_full = TensorDataset(X_model, Y_norm, TL, masks["M_train_y"])
+    eval_full = TensorDataset(X_model, Y_norm, TL)
+    train_ds = Subset(train_full, train_idx)
+    val_ds   = Subset(eval_full, val_idx)
+    test_ds  = Subset(eval_full, test_idx)
 
     train_loader = DataLoader(train_ds, BATCH_SIZE, shuffle=True)
     val_loader   = DataLoader(val_ds, BATCH_SIZE)
     test_loader  = DataLoader(test_ds, BATCH_SIZE)
 
-    model = build_model(variant_name, meta, use_zone_emb, use_zone_weight, use_zone_adj)
+    model = build_model(variant_name, model_meta, use_zone_emb, use_zone_weight, use_zone_adj)
     model = model.to(DEVICE)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"  Parameters: {n_params:,}")
@@ -459,6 +563,10 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
     best_val_mae = float("inf")
     patience_cnt = 0
     best_state = None
+
+    eval_mape_eps = resolve_mape_eps(resolved_meta)
+    val_eval_mask = M_y_valid[val_idx].detach().cpu()
+    test_eval_mask = masks["M_eval_y"]
 
     for epoch in range(1, EPOCHS + 1):
         train_stats = train_one_epoch(
@@ -473,7 +581,9 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
         val_preds, val_trues = evaluate(model, val_loader, A, Z, DEVICE)
         val_preds_real = y_normalizer.inverse_transform(val_preds)
         val_trues_real = y_normalizer.inverse_transform(val_trues)
-        val_metrics = compute_metrics(val_preds_real, val_trues_real)
+        val_metrics = compute_metrics(
+            val_preds_real, val_trues_real, mape_eps=eval_mape_eps, valid_mask=val_eval_mask
+        )
         scheduler.step(val_metrics["MAE"])
 
         if epoch % 10 == 0:
@@ -505,9 +615,11 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
     test_preds_real = y_normalizer.inverse_transform(test_preds)
     test_trues_real = y_normalizer.inverse_transform(test_trues)
 
-    test_metrics = compute_metrics(test_preds_real, test_trues_real)
+    test_metrics = compute_metrics(
+        test_preds_real, test_trues_real, mape_eps=eval_mape_eps, valid_mask=test_eval_mask
+    )
     zone_metrics = compute_zone_stratified_metrics(
-        test_preds_real, test_trues_real, Z.cpu(), meta["zone_types"]
+        test_preds_real, test_trues_real, Z.cpu(), resolved_meta["zone_types"], valid_mask=test_eval_mask
     )
 
     # Bảo — báo cáo cosine similarity trung bình cuối cùng (để so sánh trong paper)
@@ -521,7 +633,7 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
             if z_emb is not None:
                 final_cos_sim = compute_cosine_reg(z_emb, Z).item()
 
-    print(f"\n  📊 Test Results (đơn vị gốc congestion_ratio, sau inverse-transform):")
+    print(f"\n  📊 Test Results (đơn vị gốc {resolved_meta['target_name']} [{resolved_meta['target_unit']}], sau inverse-transform):")
     print(
         f"     MAE={test_metrics['MAE']:.4f} | RMSE={test_metrics['RMSE']:.4f}"
         f" | MAPE={test_metrics['MAPE']:.2f}% | WAPE={test_metrics['WAPE']:.2f}%"
@@ -534,7 +646,7 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
 
     os.makedirs(OUT_DIR, exist_ok=True)
     # ==================================================================================================================================
-    t_out = meta["T_out"]
+    t_out = resolved_meta["T_out"]
     torch.save(best_state, os.path.join(OUT_DIR, f"{variant_name}_T{t_out}_best.pt"))
     torch.save(best_state, os.path.join(OUT_DIR, f"{variant_name}_best.pt"))
     # ===================================================================================================================================
@@ -545,6 +657,13 @@ def run_experiment(variant_name, meta, dataset_dict, ablation_cfg, lambda_cos=LA
         "variant": variant_name,
         "n_params": n_params,
         "lambda_cos": effective_lambda_cos,
+        "target_name": resolved_meta["target_name"],
+        "target_unit": resolved_meta["target_unit"],
+        "interval_min": resolved_meta["interval_min"],
+        "metadata_source": resolved_meta.get("metadata_source", "explicit"),
+        "validity_source": resolved_meta.get("validity_source", "explicit"),
+        "input_mask_strategy": mask_info["strategy"],
+        "input_masked_fraction": mask_info["masked_fraction"],
     }
     if final_cos_sim is not None:
         result["final_cosine_sim"] = final_cos_sim
@@ -632,7 +751,7 @@ def main():
     all_results = []
     for vname, vcfg in run_queue:
         result = run_experiment(vname, meta, dataset, vcfg, lambda_cos=args.lambda_cos,
-                                frozen_splits=frozen_splits)
+                                frozen_splits=frozen_splits, data_dir=data_dir)
         all_results.append(result)
 
     import pandas as pd
