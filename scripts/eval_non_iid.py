@@ -63,8 +63,18 @@ from utils.eval_protocol import (
     compute_metrics,
     compute_zone_stratified_metrics,
     get_git_commit_hash,
+    resolve_mape_eps,
 )
-from utils.history import apply_history_input_mask, fit_masked_normalizers, unflatten_history
+from utils.history import (
+    derive_quantity_skew_masks,
+    evaluate_naive_baseline,
+    extract_dataset_timestamps,
+    fit_masked_normalizers,
+    prepare_neural_input_tensor,
+    resolve_dataset_contract,
+    slice_causal_timestamps,
+    unflatten_history,
+)
 from benchmark.partition_gen import (
     assert_no_leakage,
     check_fingerprint,
@@ -170,53 +180,28 @@ def generate_quantity_partitions(
 def train_one_epoch_masked(
     model, loader, optimizer, A, Z, device, lambda_cos=LAMBDA_COS
 ):
-    model.train()
-    total_loss = 0.0
-    total_huber = 0.0
-    total_cos = 0.0
-    for batch in loader:
-        if len(batch) == 4:
-            X_b, Y_b, T_b, M_b = batch
-            M_b = M_b.to(device)
-        else:
-            X_b, Y_b, T_b = batch
-            M_b = torch.ones((X_b.shape[0], X_b.shape[1]), device=device)
+    return train_one_epoch(
+        model, loader, optimizer, A, Z, device, lambda_cos=lambda_cos
+    )
 
-        X_b, Y_b, T_b = X_b.to(device), Y_b.to(device), T_b.to(device)
-        pred = model(X_b, Z, T_b, A)
 
-        # Loss masking: chỉ tính loss trên các node có quan sát tại snapshot đó
-        huber_elementwise = nn.HuberLoss(reduction="none")(pred, Y_b)
-        mask_expanded = M_b.unsqueeze(-1)
-        denom = mask_expanded.sum() * pred.shape[-1]
-        if denom > 0:
-            huber_loss = (huber_elementwise * mask_expanded).sum() / denom
-        else:
-            huber_loss = huber_elementwise.mean()
-
-        z_emb = get_zone_embeddings(model, Z, T_b)
-        if z_emb is not None and lambda_cos > 0:
-            cos_reg = compute_cosine_reg(z_emb, Z)
-            loss = huber_loss + lambda_cos * cos_reg
-        else:
-            cos_reg = torch.zeros((), device=device)
-            loss = huber_loss
-
-        optimizer.zero_grad()
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
-        optimizer.step()
-
-        total_loss += loss.item()
-        total_huber += huber_loss.item()
-        total_cos += cos_reg.item()
-
-    n = max(len(loader), 1)
-    return {
-        "loss": total_loss / n,
-        "huber": total_huber / n,
-        "cos_reg": total_cos / n,
-    }
+def _compute_zero_node_mae(
+    pred_real: torch.Tensor,
+    true_real: torch.Tensor,
+    valid_mask: torch.Tensor,
+    zero_nodes: list[int],
+) -> float:
+    if not zero_nodes:
+        return float("nan")
+    pz = pred_real[:, zero_nodes, :]
+    tz = true_real[:, zero_nodes, :]
+    vz = valid_mask[:, zero_nodes, :]
+    if not bool(vz.any()):
+        return float("nan")
+    pv, tv = pz[vz].float(), tz[vz].float()
+    if not bool(torch.isfinite(pv).all()) or not bool(torch.isfinite(tv).all()):
+        raise ValueError("Non-finite prediction or target on zero-node evaluation subset")
+    return float((pv - tv).abs().mean().item())
 
 
 # ══════════════════════════════════════════════════════════════
@@ -229,22 +214,27 @@ def train_on_partition(
     partition: dict,
     seed: int = 42,
     epochs: int = EPOCHS,
+    data_dir: str | None = None,
+    history_policy: str | None = None,
 ) -> dict:
     """
-    Train model `variant` trên partition đã cho, trả về metrics + stats.
+    Train/evaluate `variant` trên partition đã cho, trả về metrics + stats.
 
     Protocol sạch:
-      1. Chrono split toàn bộ dataset (cùng protocol với train.py)
-      2. Fit normalizer CHỈ trên train
-      3. Node mask ảnh hưởng loss, KHÔNG ảnh hưởng split
-      4. Inverse-transform trước khi tính metrics
+      1. Naive baseline dispatch TRƯỚC scaler/DataLoader/BATCH_SIZE check, nhận X raw.
+      2. Tách biệt M_x, M_train_y, M_history_y, M_eval_y theo scenario policy.
+      3. Neural model fit scaler/loss chỉ trên train hợp lệ được phép quan sát,
+         inverse-transform trước khi tính metrics trên tập target hợp lệ.
     """
     set_seed(seed)
 
+    resolved_meta, M_x_valid, M_y_valid = resolve_dataset_contract(
+        dataset, meta, data_dir=data_dir
+    )
     A = dataset["A"].to(DEVICE)
     Z = dataset["Z"].to(DEVICE)
-    X = unflatten_history(dataset["X"], meta)  # (S, N, T_in, F)
-    Y = dataset["Y"]  # (S, N, T_out)
+    X = unflatten_history(dataset["X"], resolved_meta)  # (S, N, T_in, F) raw units
+    Y = dataset["Y"]  # (S, N, T_out) raw units
     TL = dataset["time_labels"]
 
     splits = partition["splits"]
@@ -252,33 +242,121 @@ def train_on_partition(
     val_idx = splits["val"]
     test_idx = splits["test"]
 
-    # Nếu partition quá nhỏ để train → skip
+    S = X.shape[0]
+    N = resolved_meta["N"]
+    masks = derive_quantity_skew_masks(
+        partition,
+        S=S,
+        N=N,
+        T_in=resolved_meta["T_in"],
+        T_out=resolved_meta["T_out"],
+        F=resolved_meta["F"],
+        train_idx=train_idx,
+        eval_idx=test_idx,
+        M_x_valid=M_x_valid,
+        M_y_valid=M_y_valid,
+        requested_history_policy=history_policy,
+    )
+    stats = partition.get("stats", {})
+    zero_nodes = stats.get("zero_nodes", [])
+
+    # Dispatch naive baselines BEFORE batch-size skip and BEFORE normalizer/DataLoader
+    if variant in NAIVE_BASELINE_NAMES:
+        ts_bundle = extract_dataset_timestamps(dataset, resolved_meta)
+        ts_kwargs = slice_causal_timestamps(
+            ts_bundle,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            include_history=(masks["history_policy"] != "train_only"),
+        )
+
+        y_hist_masked = None
+        mh_eff = masks["M_history_access"]
+        if masks["history_policy"] != "train_only":
+            mh_eff = masks["M_history_access"].detach().cpu() & masks["M_y_valid"].detach().cpu()
+            y_hist_masked = torch.where(mh_eff, Y.detach().cpu().float(), torch.tensor(float("nan")))
+
+        pred_real, test_metrics, zone_metrics, diag = evaluate_naive_baseline(
+            variant,
+            X_eval_raw=X[test_idx],
+            Y_train_raw=Y[train_idx],
+            Y_eval=Y[test_idx],
+            Y_history=y_hist_masked,
+            Z=Z,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            meta=resolved_meta,
+            M_x_valid=masks["M_x_valid"][test_idx],
+            M_y_valid=masks["M_y_valid"][train_idx],
+            M_x_access=masks["M_x_access"][test_idx],
+            M_train_access=masks["M_train_access"][train_idx],
+            M_history_access=mh_eff,
+            M_history_valid=masks["M_y_valid"] if masks["history_policy"] != "train_only" else None,
+            M_eval_y=masks["M_eval_y"],
+            history_policy=masks["history_policy"],
+            data_dir=data_dir,
+            **ts_kwargs,
+        )
+        true_real = Y[test_idx].detach().cpu().float()
+        zero_node_mae = _compute_zero_node_mae(
+            pred_real, true_real, masks["M_eval_y"], zero_nodes
+        )
+        return {
+            "variant": variant,
+            "partition_id": partition["partition_id"],
+            "alpha": partition["params"].get("alpha", float("nan")),
+            "gini": stats.get("gini", float("nan")),
+            "n_zero_nodes": stats.get("n_zero_nodes", 0),
+            "zero_node_MAE": zero_node_mae,
+            "train_size": len(train_idx),
+            "test_size": len(test_idx),
+            "seed": seed,
+            "elapsed_s": 0.0,
+            "commit": get_git_commit_hash(),
+            "input_mask_strategy": "raw_window_mask",
+            "input_masked_fraction": float((~masks["M_win"]).float().mean().item()),
+            "model_feature_dim": resolved_meta["F"],
+            "n_params": 0,
+            "target_name": diag["target_name"],
+            "target_unit": diag["target_unit"],
+            "interval_min": diag["interval_min"],
+            "history_policy": diag["history_policy"],
+            "metadata_source": diag["metadata_source"],
+            "validity_source": diag["validity_source"],
+            "fallback_fraction": diag["fallback_fraction"],
+            "seasonal_lookup_count": diag["counts"]["seasonal_lookup"],
+            "persistence_fallback_count": diag["counts"]["persistence_input"],
+            "node_mean_fallback_count": diag["counts"]["node_train_mean"],
+            "global_mean_fallback_count": diag["counts"]["global_train_mean"],
+            "dataset_fingerprint": partition.get("dataset_fingerprint"),
+            "mask_hash": partition.get("mask_hash"),
+            **test_metrics,
+            **zone_metrics,
+        }
+
+    # Nếu partition quá nhỏ để train batch neural → skip
     if len(train_idx) < BATCH_SIZE:
         return {
             "skip": True,
             "reason": f"train_size={len(train_idx)} < batch_size={BATCH_SIZE}",
         }
 
-    # Phục hồi mask (S, N) để thực hiện loss masking
-    S = meta["S"]
-    N = meta["N"]
-    M = torch.zeros((S, N), dtype=torch.float32)
-    if "node_windows" in partition:
-        for v_str, s_list in partition["node_windows"].items():
-            M[s_list, int(v_str)] = 1.0
-    else:
-        M = torch.ones((S, N), dtype=torch.float32)
-
-    # Fit scaler only from visible training node-windows, then hide actual
-    # inputs. This is input masking v2, not the former loss-only setting.
+    # Neural path: fit scaler ONLY on permitted valid finite training inputs/targets
     x_normalizer, y_normalizer, X_norm, Y_norm = fit_masked_normalizers(
-        X, Y, train_idx, M
+        X, Y, train_idx, mask=None, x_valid=masks["M_x"], y_valid=masks["M_train_y"]
     )
-    X_masked, mask_info = apply_history_input_mask(X_norm, M, strategy="flag")
-    model_meta = dict(meta)
+    X_masked, mask_info = prepare_neural_input_tensor(
+        X_norm, masks["M_x"], target_feature=resolved_meta["target_feature"], force_flag=True
+    )
+    model_meta = dict(resolved_meta)
     model_meta["F"] = X_masked.shape[-1]
 
-    train_ds = TensorDataset(X_masked[train_idx], Y_norm[train_idx], TL[train_idx], M[train_idx])
+    train_ds = TensorDataset(
+        X_masked[train_idx],
+        Y_norm[train_idx],
+        TL[train_idx],
+        masks["M_train_y"][train_idx],
+    )
     val_ds = TensorDataset(X_masked[val_idx], Y_norm[val_idx], TL[val_idx])
     test_ds = TensorDataset(X_masked[test_idx], Y_norm[test_idx], TL[test_idx])
 
@@ -288,27 +366,6 @@ def train_on_partition(
 
     ablation_cfg = ABLATION_VARIANTS.get(variant, (False, False, False))
     use_zone_emb, use_zone_weight, use_zone_adj = ablation_cfg
-    if variant in NAIVE_BASELINE_NAMES:
-        # Naive methods make predictions from exactly the same masked history.
-        # For the flag strategy, congestion remains channel 0.
-        from utils.history import naive_forecast
-        pred_real = naive_forecast(variant, X_masked, Y, train_idx, test_idx, model_meta)
-        true_real = Y[test_idx]
-        test_metrics = compute_metrics(pred_real, true_real)
-        zone_metrics = compute_zone_stratified_metrics(pred_real, true_real, Z.cpu(), meta["zone_types"])
-        return {
-            "variant": variant, "partition_id": partition["partition_id"],
-            "alpha": partition["params"].get("alpha", float("nan")),
-            "gini": partition.get("stats", {}).get("gini", float("nan")),
-            "n_zero_nodes": partition.get("stats", {}).get("n_zero_nodes", 0),
-            "zero_node_MAE": float("nan"), "train_size": len(train_idx), "test_size": len(test_idx),
-            "seed": seed, "elapsed_s": 0.0, "commit": get_git_commit_hash(),
-            "input_mask_strategy": mask_info["strategy"],
-            "input_masked_fraction": mask_info["masked_fraction"],
-            "model_feature_dim": model_meta["F"], "n_params": 0,
-            "dataset_fingerprint": partition.get("dataset_fingerprint"),
-            "mask_hash": partition.get("mask_hash"), **test_metrics, **zone_metrics,
-        }
 
     model = build_model(variant, model_meta, use_zone_emb, use_zone_weight, use_zone_adj)
     model = model.to(DEVICE)
@@ -316,6 +373,9 @@ def train_on_partition(
     lambda_cos = LAMBDA_COS if variant in ZONE_AWARE_VARIANTS else 0.0
     optimizer = optim.Adam(model.parameters(), lr=LR, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, patience=5, factor=0.5)
+
+    mape_eps = resolve_mape_eps(resolved_meta)
+    val_eval_mask = masks["M_y_valid"][val_idx].detach().cpu()
 
     best_val_mae = float("inf")
     patience_cnt = 0
@@ -330,7 +390,9 @@ def train_on_partition(
         val_preds, val_trues = evaluate(model, val_loader, A, Z, DEVICE)
         val_preds_real = y_normalizer.inverse_transform(val_preds)
         val_trues_real = y_normalizer.inverse_transform(val_trues)
-        val_metrics = compute_metrics(val_preds_real, val_trues_real)
+        val_metrics = compute_metrics(
+            val_preds_real, val_trues_real, mape_eps=mape_eps, valid_mask=val_eval_mask
+        )
         scheduler.step(val_metrics["MAE"])
 
         if val_metrics["MAE"] < best_val_mae:
@@ -350,22 +412,23 @@ def train_on_partition(
     test_preds_real = y_normalizer.inverse_transform(test_preds)
     test_trues_real = y_normalizer.inverse_transform(test_trues)
 
-    test_metrics = compute_metrics(test_preds_real, test_trues_real)
+    test_metrics = compute_metrics(
+        test_preds_real,
+        test_trues_real,
+        mape_eps=mape_eps,
+        valid_mask=masks["M_eval_y"],
+    )
     zone_metrics = compute_zone_stratified_metrics(
-        test_preds_real, test_trues_real, Z.cpu(), meta["zone_types"]
+        test_preds_real,
+        test_trues_real,
+        Z.cpu(),
+        resolved_meta["zone_types"],
+        valid_mask=masks["M_eval_y"],
     )
 
-    stats = partition.get("stats", {})
-    zero_nodes = stats.get("zero_nodes", [])
-    if len(zero_nodes) > 0:
-        zero_node_mae = (
-            (test_preds_real[:, zero_nodes, :] - test_trues_real[:, zero_nodes, :])
-            .abs()
-            .mean()
-            .item()
-        )
-    else:
-        zero_node_mae = float("nan")
+    zero_node_mae = _compute_zero_node_mae(
+        test_preds_real, test_trues_real, masks["M_eval_y"], zero_nodes
+    )
 
     return {
         "variant": variant,
@@ -381,6 +444,12 @@ def train_on_partition(
         "input_mask_strategy": mask_info["strategy"],
         "input_masked_fraction": mask_info["masked_fraction"],
         "model_feature_dim": model_meta["F"],
+        "target_name": resolved_meta["target_name"],
+        "target_unit": resolved_meta["target_unit"],
+        "interval_min": resolved_meta["interval_min"],
+        "history_policy": masks["history_policy"],
+        "metadata_source": resolved_meta.get("metadata_source", "explicit"),
+        "validity_source": resolved_meta.get("validity_source", "explicit"),
         "dataset_fingerprint": partition.get("dataset_fingerprint"),
         "mask_hash": partition.get("mask_hash"),
         "commit": get_git_commit_hash(),
@@ -623,6 +692,12 @@ def main():
         action="store_true",
         help="Bỏ qua train, chỉ vẽ biểu đồ từ CSV đã có",
     )
+    parser.add_argument(
+        "--history-policy",
+        default="train_only",
+        choices=["train_only", "rolling_origin", "rolling_window_anchor"],
+        help="Explicit history access policy for seasonal_naive (default: train_only).",
+    )
     parser.add_argument("--out_csv", default=None)
     parser.add_argument(
         "--out_plot", default=None
@@ -651,11 +726,6 @@ def main():
         return
 
     dataset = torch.load(DATASET_PATH, weights_only=False)
-    meta = load_meta(META_PATH)
-    print(
-        f"   N={meta['N']}, S={meta['S']}, T_in={meta['T_in']}, T_out={meta['T_out']}"
-    )
-
     if args.skip_train:
         # Chỉ vẽ từ CSV đã có
         if not os.path.exists(args.out_csv):
@@ -665,6 +735,11 @@ def main():
         print(f"   Loaded {len(df)} rows from {args.out_csv}")
         plot_non_iid(df, args.out_plot)
         return
+
+    meta, _, _ = resolve_dataset_contract(dataset, load_meta(META_PATH), data_dir=data_dir)
+    print(
+        f"   N={meta['N']}, S={meta['S']}, T_in={meta['T_in']}, T_out={meta['T_out']}"
+    )
 
     # ── Sinh partition ───────────────────────────────────────────────────────
     print(f"\n📐 Generating {len(args.alphas)} quantity-skew partitions...")
@@ -703,7 +778,14 @@ def main():
             done += 1
             print(f"\n  [{done}/{total}] {variant} | alpha={alpha}")
             row = train_on_partition(
-                variant, meta, dataset, partition, seed=args.seed, epochs=args.epochs
+                variant,
+                meta,
+                dataset,
+                partition,
+                seed=args.seed,
+                epochs=args.epochs,
+                data_dir=data_dir,
+                history_policy=args.history_policy,
             )
 
             if row.get("skip"):

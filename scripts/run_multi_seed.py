@@ -55,11 +55,17 @@ BA GIAO THỨC CHIA DỮ LIỆU (--split-modes)
                   Đây là giao thức chuẩn của DCRNN / STGCN / Graph WaveNet.
 
 Chạy:
-  python scripts/run_multi_seed.py                          # mặc định: 9 model, 5 seed, 2 mode
+  python scripts/run_multi_seed.py                          # mặc định: tất cả model, 5 seed, mode chrono (sạch, không leakage)
   python scripts/run_multi_seed.py --models proposed        # chỉ 4 model chính
   python scripts/run_multi_seed.py --split-modes chrono     # pipeline CLEAN — dùng khi báo cáo
   python scripts/run_multi_seed.py --resume                 # chạy tiếp sau khi bị ngắt
   python scripts/run_multi_seed.py --epochs 5 --seeds 0 1   # smoke test nhanh
+
+  CHÚ Ý random_fixed / random_paired:
+  - Giữ lại CHỈ để so sánh lịch sử với neural models; KHÔNG đưa vào paper.
+  - Naive baselines ở mọi split_mode đều bắt buộc lọc nhãn train nhân quả theo
+    từng forecast origin (target_ts < eval_origin_ts) và từ chối báo lỗi nếu
+    eval origin không có nhãn train hợp lệ trước đó.
 """
 
 from __future__ import annotations
@@ -103,10 +109,19 @@ from utils.eval_protocol import (  # noqa: E402
     compute_metrics,
     compute_zone_stratified_metrics,
     get_git_commit_hash,
+    resolve_mape_eps,
     TRAIN_RATIO,
     VAL_RATIO,
 )
-from utils.history import naive_forecast, unflatten_history  # noqa: E402
+from utils.history import (
+    derive_runner_access_masks,
+    evaluate_naive_baseline,
+    extract_dataset_timestamps,
+    prepare_neural_input_tensor,
+    resolve_dataset_contract,
+    slice_causal_timestamps,
+    unflatten_history,
+)  # noqa: E402
 from utils.benchmark_protocol import load_frozen_splits  # noqa: E402
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -196,6 +211,11 @@ def run_once(
     save_checkpoint: bool,
     verbose: bool = False,
     frozen_splits=None,
+    data_dir: str | None = None,
+    history_policy: str = "train_only",
+    M_history_access: torch.Tensor | None = None,
+    M_x_access: torch.Tensor | None = None,
+    M_train_access: torch.Tensor | None = None,
 ) -> dict:
     """Huấn luyện 1 model với 1 seed, trả về dict metrics trên test set."""
     t0 = time.time()
@@ -206,39 +226,122 @@ def run_once(
     cfg = ABLATION_VARIANTS.get(variant, (False, False, False))
     use_zone_emb, use_zone_weight, use_zone_adj = cfg
 
-    X, Y, TL = unflatten_history(dataset["X"], meta), dataset["Y"], dataset["time_labels"]
+    resolved_meta, M_x_valid, M_y_valid = resolve_dataset_contract(
+        dataset, meta, data_dir=data_dir
+    )
+    X, Y, TL = unflatten_history(dataset["X"], resolved_meta), dataset["Y"], dataset["time_labels"]
     A = dataset["A"].to(DEVICE)
     Z = dataset["Z"].to(DEVICE)
     S = X.size(0)
 
     # ── Split (trả về index để fit normalizer đúng trước) ──────────────────
-    full_ds = TensorDataset(X, Y, TL)
+    split_base_ds = TensorDataset(X, Y, TL)
     train_idx, val_idx, test_idx, split_seed = make_splits(
-        full_ds, S, split_mode, seed, meta, frozen_splits=frozen_splits
+        split_base_ds, S, split_mode, seed, resolved_meta, frozen_splits=frozen_splits
     )
 
-    # ── Z-Score Normalization — fit CHỈ trên train_idx ───────────────────
-    x_normalizer, y_normalizer, X_norm, Y_norm = fit_normalizers(
-        X, Y, train_idx
+    masks = derive_runner_access_masks(
+        S=S,
+        N=resolved_meta["N"],
+        T_in=resolved_meta["T_in"],
+        T_out=resolved_meta["T_out"],
+        F=resolved_meta["F"],
+        train_idx=train_idx,
+        eval_idx=test_idx,
+        M_x_valid=M_x_valid,
+        M_y_valid=M_y_valid,
+        M_x_access=M_x_access,
+        M_train_access=M_train_access,
     )
 
+    # Dispatch naive baseline BEFORE fit_normalizers (no scaler, no Y_eval or dataset_dict in prediction path)
+    is_causal_split = split_mode == "chrono"
     if variant in NAIVE_BASELINE_NAMES:
-        pred = naive_forecast(variant, X, Y, train_idx, test_idx, meta)
-        metrics = compute_metrics(pred, Y[test_idx])
-        zone_metrics = compute_zone_stratified_metrics(pred, Y[test_idx], Z.cpu(), meta["zone_types"])
+        if history_policy != "train_only" and M_history_access is None:
+            raise ValueError(
+                f"history_policy={history_policy!r} requires explicit M_history_access; "
+                "refusing to open validation/test labels implicitly."
+            )
+        ts_bundle = extract_dataset_timestamps(dataset, resolved_meta)
+        ts_kwargs = slice_causal_timestamps(
+            ts_bundle,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            include_history=(history_policy != "train_only"),
+        )
+
+        y_hist_masked = None
+        mh_eff = M_history_access
+        if history_policy != "train_only" and M_history_access is not None:
+            mh_eff = M_history_access.detach().cpu() & M_y_valid.detach().cpu()
+            y_hist_masked = torch.where(mh_eff, Y.detach().cpu().float(), torch.tensor(float("nan")))
+
+        _, metrics, zone_metrics, diag = evaluate_naive_baseline(
+            variant,
+            X_eval_raw=X[test_idx],
+            Y_train_raw=Y[train_idx],
+            Y_eval=Y[test_idx],
+            Y_history=y_hist_masked,
+            Z=Z,
+            train_idx=train_idx,
+            eval_idx=test_idx,
+            meta=resolved_meta,
+            M_x_valid=M_x_valid[test_idx],
+            M_y_valid=M_y_valid[train_idx],
+            M_x_access=masks["M_x_access"][test_idx],
+            M_train_access=masks["M_train_access"][train_idx],
+            M_history_access=mh_eff,
+            M_history_valid=M_y_valid if history_policy != "train_only" else None,
+            M_eval_y=masks["M_eval_y"],
+            history_policy=history_policy,
+            data_dir=data_dir,
+            **ts_kwargs,
+        )
         return {
-            "variant": variant, "seed": seed, "split_mode": split_mode,
+            "variant": variant,
+            "seed": seed,
+            "split_mode": split_mode,
             "split_seed": split_seed if split_seed is not None else -1,
-            **metrics, **zone_metrics, "best_val_MAE": float("nan"),
-            "epochs_run": 0, "n_params": 0, "train_time_s": 0.0,
-            "device": "none", "status": "ok", "commit": get_git_commit_hash(),
+            "is_causal_split": is_causal_split,
+            "causal_label_isolation": True,
+            **metrics,
+            **zone_metrics,
+            "best_val_MAE": float("nan"),
+            "epochs_run": 0,
+            "n_params": 0,
+            "train_time_s": 0.0,
+            "device": "none",
+            "status": "ok",
+            "target_name": diag["target_name"],
+            "target_unit": diag["target_unit"],
+            "interval_min": diag["interval_min"],
+            "history_policy": diag["history_policy"],
+            "metadata_source": diag["metadata_source"],
+            "validity_source": diag["validity_source"],
+            "fallback_fraction": diag["fallback_fraction"],
+            "commit": get_git_commit_hash(),
             "timestamp": datetime.now().isoformat(timespec="seconds"),
         }
 
-    full_ds_norm = TensorDataset(X_norm, Y_norm, TL)
-    train_ds = Subset(full_ds_norm, train_idx)
-    val_ds   = Subset(full_ds_norm, val_idx)
-    test_ds  = Subset(full_ds_norm, test_idx)
+    # ── Z-Score Normalization — fit CHỈ trên train hợp lệ, hữu hạn, được phép ─
+    x_normalizer, y_normalizer, X_norm, Y_norm = fit_normalizers(
+        X, Y, train_idx, x_valid=masks["M_x"], y_valid=masks["M_train_y"]
+    )
+    eval_mape_eps = resolve_mape_eps(resolved_meta)
+    val_eval_mask = M_y_valid[val_idx].detach().cpu()
+    test_eval_mask = masks["M_eval_y"]
+
+    X_model, mask_info = prepare_neural_input_tensor(
+        X_norm, masks["M_x"], target_feature=resolved_meta["target_feature"], force_flag=False
+    )
+    model_meta = dict(resolved_meta)
+    model_meta["F"] = X_model.shape[-1]
+
+    train_full = TensorDataset(X_model, Y_norm, TL, masks["M_train_y"])
+    eval_full = TensorDataset(X_model, Y_norm, TL)
+    train_ds = Subset(train_full, train_idx)
+    val_ds   = Subset(eval_full, val_idx)
+    test_ds  = Subset(eval_full, test_idx)
 
     # Generator riêng cho DataLoader: đảm bảo thứ tự batch tái lập được 100%
     loader_gen = torch.Generator().manual_seed(seed)
@@ -246,7 +349,7 @@ def run_once(
     val_loader = DataLoader(val_ds, BATCH_SIZE)
     test_loader = DataLoader(test_ds, BATCH_SIZE)
 
-    model = build_model(variant, meta, use_zone_emb, use_zone_weight, use_zone_adj)
+    model = build_model(variant, model_meta, use_zone_emb, use_zone_weight, use_zone_adj)
     model = model.to(DEVICE)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
@@ -262,12 +365,14 @@ def run_once(
         val_preds, val_trues = evaluate(model, val_loader, A, Z, DEVICE)
         val_preds_real = y_normalizer.inverse_transform(val_preds)
         val_trues_real = y_normalizer.inverse_transform(val_trues)
-        val_metrics = compute_metrics(val_preds_real, val_trues_real)
+        val_metrics = compute_metrics(
+            val_preds_real, val_trues_real, mape_eps=eval_mape_eps, valid_mask=val_eval_mask
+        )
         scheduler.step(val_metrics["MAE"])
 
         if verbose and epoch % 20 == 0:
             print(
-                f"      ep {epoch:3d} loss={train_loss:.4f} val_MAE={val_metrics['MAE']:.4f}"
+                f"      ep {epoch:3d} loss={train_loss['loss']:.4f} val_MAE={val_metrics['MAE']:.4f}"
             )
 
         if val_metrics["MAE"] < best_val_mae - 1e-9:
@@ -286,9 +391,11 @@ def run_once(
     test_preds_real = y_normalizer.inverse_transform(test_preds)
     test_trues_real = y_normalizer.inverse_transform(test_trues)
 
-    test_metrics = compute_metrics(test_preds_real, test_trues_real)
+    test_metrics = compute_metrics(
+        test_preds_real, test_trues_real, mape_eps=eval_mape_eps, valid_mask=test_eval_mask
+    )
     zone_metrics = compute_zone_stratified_metrics(
-        test_preds_real, test_trues_real, Z.cpu(), meta["zone_types"]
+        test_preds_real, test_trues_real, Z.cpu(), resolved_meta["zone_types"], valid_mask=test_eval_mask
     )
 
     # Mặc định KHÔNG lưu checkpoint: 9 model × 5 seed × 3 mode = 135 file,
@@ -306,6 +413,7 @@ def run_once(
         "seed": seed,
         "split_mode": split_mode,
         "split_seed": split_seed if split_seed is not None else -1,
+        "is_causal_split": is_causal_split,
         **test_metrics,
         **zone_metrics,
         "best_val_MAE": best_val_mae,
@@ -314,6 +422,13 @@ def run_once(
         "train_time_s": round(time.time() - t0, 1),
         "device": DEVICE,
         "status": "ok",
+        "target_name": resolved_meta["target_name"],
+        "target_unit": resolved_meta["target_unit"],
+        "interval_min": resolved_meta["interval_min"],
+        "metadata_source": resolved_meta.get("metadata_source", "explicit"),
+        "validity_source": resolved_meta.get("validity_source", "explicit"),
+        "input_mask_strategy": mask_info["strategy"],
+        "input_masked_fraction": mask_info["masked_fraction"],
         "commit": get_git_commit_hash(),
         "timestamp": datetime.now().isoformat(timespec="seconds"),
     }
@@ -382,8 +497,8 @@ def load_done_keys(path: str) -> set:
 # ══════════════════════════════════════════════════════════════
 # MAIN
 # ══════════════════════════════════════════════════════════════
-def main():
-    global DATASET_PATH, META_PATH, OUT_DIR, RUNS_CSV
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Build CLI argument parser with causal 'chrono' as default split mode."""
     p = argparse.ArgumentParser(
         description="Chạy đa seed để đo Mean±Std và phục vụ kiểm định thống kê."
     )
@@ -397,8 +512,13 @@ def main():
     p.add_argument(
         "--split-modes",
         nargs="+",
-        default=["random_fixed", "random_paired"],
+        default=["chrono"],
         choices=SPLIT_MODES,
+        help=(
+            "Giao thức chia dữ liệu. Mặc định ['chrono'] (causal, dùng cho paper). "
+            "random_fixed/random_paired là chế độ legacy không causal ở cấp cửa sổ "
+            "chỉ dùng đối chiếu lịch sử; naive baselines luôn lọc nhân quả theo origin."
+        ),
     )
     p.add_argument("--epochs", type=int, default=EPOCHS)
     p.add_argument("--data-dir", default=os.path.join(ROOT, "data", "processed"),
@@ -418,7 +538,12 @@ def main():
     p.add_argument("--verbose", action="store_true")
     p.add_argument("--protocol", default=None,
                    help="Frozen benchmark_protocol_v1.json used for chrono mode.")
-    args = p.parse_args()
+    return p
+
+
+def main():
+    global DATASET_PATH, META_PATH, OUT_DIR, RUNS_CSV
+    args = build_arg_parser().parse_args()
 
     data_dir = os.path.abspath(args.data_dir)
     DATASET_PATH = os.path.join(data_dir, "graph_dataset.pt")
@@ -481,6 +606,11 @@ def main():
     print(f"  Models      : {len(variants)} → {', '.join(variants)}")
     print(f"  Seeds       : {args.seeds}")
     print(f"  Split modes : {args.split_modes}")
+    if any(sm in ("random_fixed", "random_paired") for sm in args.split_modes):
+        print(
+            "  ⚠️  CẢNH BÁO LEGACY: random_fixed/random_paired có window overlap không causal "
+            "(chỉ dùng đối chiếu lịch sử; naive baselines tự động lọc nhân quả theo từng origin)."
+        )
     print(f"  Epochs      : {args.epochs} (early-stop patience={PATIENCE})")
     print(f"  Device      : {DEVICE}")
     print(f"  Bỏ qua      : {len(done)} lần chạy đã có (--resume)")
@@ -510,6 +640,7 @@ def main():
                 args.save_checkpoints,
                 args.verbose,
                 frozen_splits,
+                data_dir=data_dir,
             )
             print(
                 f"          MAE={row['MAE']:.4f}  RMSE={row['RMSE']:.4f}"
