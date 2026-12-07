@@ -60,8 +60,10 @@ class LSTMBaseline(nn.Module):
         B, N, T, F_in = X.shape
         if F_in * N != self.lstm.input_size:
             raise ValueError("LSTM feature/node configuration does not match X")
-        # One city-level sequence per batch: each timestep contains all nodes.
-        h, _ = self.lstm(X.reshape(B, T, N * F_in))
+        # Input is (B, N, T, F). LSTM expects (B, T, N*F):
+        # explicitly move time before nodes; reshape alone cannot reorder axes.
+        X_time_major = X.permute(0, 2, 1, 3).contiguous()
+        h, _ = self.lstm(X_time_major.reshape(B, T, N * F_in))
         out = self.fc(h[:, -1, :])
         return out.view(B, N, self.out_channels)
 

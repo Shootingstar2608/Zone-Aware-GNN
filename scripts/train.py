@@ -343,7 +343,9 @@ def build_model(
         zone_embed_dim=16,
         num_time_labels=4,
         num_layers=2,
+        use_zone_concat=use_zone_emb,
     )
+    graph_model.use_zone_emb = use_zone_emb
     graph_model.use_zone_weight = use_zone_weight
     graph_model.use_zone_adj = use_zone_adj
     if not use_zone_emb:
