@@ -186,6 +186,7 @@ class ZoneAwareAHGNN(nn.Module):
         zone_embed_dim:  int = 16,
         num_time_labels: int = 4,
         num_layers:      int = 2,
+        use_zone_concat: bool = True,
     ):
         super().__init__()
 
@@ -200,12 +201,16 @@ class ZoneAwareAHGNN(nn.Module):
         # Node embedding (shared với adj_module.E)
         self.node_embed_dim = node_embed_dim
         self.zone_embed_dim = zone_embed_dim
+        self.use_zone_concat = use_zone_concat
 
-        # Graph Conv Layers
+        # Graph Conv Layers. The first layer receives [temporal node state; zone]
+        # when concat is enabled; later layers keep the hidden dimension.
         self.conv_layers = nn.ModuleList()
         self.conv_layers.append(
-            ZoneModulatedGraphConv(in_channels, hidden_channels,
-                                   num_nodes, node_embed_dim, zone_embed_dim)
+            ZoneModulatedGraphConv(
+                in_channels + (zone_embed_dim if use_zone_concat else 0),
+                hidden_channels, num_nodes, node_embed_dim, zone_embed_dim
+            )
         )
         for _ in range(num_layers - 1):
             self.conv_layers.append(
@@ -248,6 +253,12 @@ class ZoneAwareAHGNN(nn.Module):
 
         # 4. Zone-modulated graph convolution
         H = X
+        if self.use_zone_concat:
+            # Broadcast the static per-node zone embedding across the batch and
+            # concatenate it to the temporal node representation exactly once.
+            z_for_concat = z_embed if getattr(self, "use_zone_emb", True) else torch.zeros_like(z_embed)
+            z_batch = z_for_concat.unsqueeze(0).expand(H.size(0), -1, -1)
+            H = torch.cat([H, z_batch], dim=-1)
         for conv in self.conv_layers:
             H = conv(H, A, E, z_embed_conv)                 # (B, N, hidden)
 
