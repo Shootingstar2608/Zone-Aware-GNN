@@ -20,6 +20,7 @@ Options:
 """
 
 import argparse
+import json
 import os
 import sys
 
@@ -33,6 +34,13 @@ from benchmark.data_quality import DataQualityAssessor
 
 
 def main():
+    # emoji / Vietnamese in output must not crash when stdout is a pipe/file on Windows (cp1252)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
     parser = argparse.ArgumentParser(
         description="Sinh báo cáo chất lượng dữ liệu cho Zone-Aware-GNN"
     )
@@ -47,6 +55,14 @@ def main():
         help="Đường dẫn file report output "
              "(default: data/results/data_quality_report.md)",
     )
+    parser.add_argument("--canonical-csv", default=None,
+                        help="HCM-Real canonical CSV (real timestamps + observation_status)")
+    parser.add_argument("--interval-min", type=int, default=None,
+                        help="Declared sampling interval in minutes (e.g. 60 for HCM-Real)")
+    parser.add_argument("--window-len", type=int, default=None,
+                        help="T_in + T_out in snapshots (e.g. 36)")
+    parser.add_argument("--json-output", default=None,
+                        help="JSON report path (default: next to the Markdown report)")
     parser.add_argument(
         "--verbose", "-v",
         action="store_true",
@@ -60,8 +76,12 @@ def main():
     )
 
     # ── Kiểm tra dữ liệu tồn tại ──
+    # an explicit path that does not exist is a user error, never a silent fall-back to the legacy .pt
+    if args.canonical_csv is not None and not os.path.isfile(args.canonical_csv):
+        print(f"❌ --canonical-csv không tồn tại: {args.canonical_csv}")
+        sys.exit(1)
     dataset_path = os.path.join(project_root, "data", "processed", "graph_dataset.pt")
-    if not os.path.exists(dataset_path):
+    if args.canonical_csv is None and not os.path.exists(dataset_path):
         print(f"❌ Không tìm thấy {dataset_path}")
         print("   Hãy chạy 'python scripts/build_graph.py' trước.")
         sys.exit(1)
@@ -71,7 +91,10 @@ def main():
     print(f"   Project root: {project_root}")
     print(f"   Output: {output_path}\n")
 
-    assessor = DataQualityAssessor(project_root=project_root)
+    assessor = DataQualityAssessor(
+        project_root=project_root, canonical_csv=args.canonical_csv,
+        freshness_kwargs={"interval_min": args.interval_min, "window_len": args.window_len},
+    )
     report_data = assessor.run_all()
 
     # ── Verbose output ──
@@ -81,7 +104,7 @@ def main():
         print("=" * 60)
         for key, result in report_data["results"].items():
             print(f"\n{'─' * 50}")
-            print(f"📌 {result.name} — Score: {result.score:.4f}")
+            print(f"📌 {result.name} — Score: {assessor._fmt(result.score)}")
             if result.warnings:
                 for w in result.warnings:
                     print(f"   {w}")
@@ -107,17 +130,30 @@ def main():
         f.write(markdown)
 
     print(f"\n✅ Báo cáo đã được lưu tại: {output_path}")
-    print(f"   Overall Score: {report_data['overall_score']:.4f}")
+
+    json_path = args.json_output or os.path.splitext(output_path)[0] + ".json"
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(assessor.to_dict(), f, indent=2, ensure_ascii=False)
+    print(f"   JSON: {json_path}")
+
+    for note in report_data.get("notes", []):
+        print(f"   ⚠️ {note}")
+    overall = report_data["overall_score"]
+    cov = report_data["evaluation_coverage"]
+    print(f"   Overall Score: {assessor._fmt(overall)} (measured {cov['measured']}/{cov['total']} criteria)")
 
     # ── Return code dựa trên quality ──
-    if report_data["overall_score"] < 0.5:
+    if overall is None:
+        print("\n⏸️ Không tiêu chí nào đo được — xem lý do trong báo cáo.")
+        sys.exit(3)
+    if overall < 0.5:
         print("\n🔴 Chất lượng dữ liệu THẤP — cần kiểm tra lại!")
         sys.exit(2)
-    elif report_data["overall_score"] < 0.7:
+    elif overall < 0.7:
         print("\n🟡 Chất lượng dữ liệu TRUNG BÌNH — cần cải thiện.")
     else:
-        print("\n🟢 Chất lượng dữ liệu TỐT!")
-
+        print("\n🟢 Chất lượng của các tiêu chí ĐO ĐƯỢC tốt "
+              f"(coverage đánh giá {cov['measured']}/{cov['total']}).")
 
 if __name__ == "__main__":
     main()

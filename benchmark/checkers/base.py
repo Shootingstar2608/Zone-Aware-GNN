@@ -1,7 +1,7 @@
 """
-benchmark/data_quality.py
-=========================
-Module đo lường chất lượng dữ liệu đã xử lý theo 5 tiêu chí:
+benchmark/checkers/base.py
+==========================
+Hợp đồng kết quả (CheckResult) + DataLoader dùng chung cho 5 tiêu chí chất lượng dữ liệu:
   1. Completeness  — Tính đầy đủ (tỷ lệ thiếu dữ liệu)
   2. Validity      — Tính hợp lệ (dữ liệu nằm trong miền giá trị hợp lý)
   3. Consistency   — Tính nhất quán (đối chiếu giữa các thành phần trong dataset)
@@ -23,6 +23,7 @@ Cách dùng:
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -36,14 +37,115 @@ import torch
 # Data classes cho kết quả
 # ═══════════════════════════════════════════════════
 
+STATUS_MEASURED = "measured"
+STATUS_NOT_EVALUATED = "not_evaluated"
+STATUS_ERROR = "error"
+_STATUSES = (STATUS_MEASURED, STATUS_NOT_EVALUATED, STATUS_ERROR)
+
+
+def sub_measured(score: float, **details) -> dict:
+    """A sub-check that was really measured. ``score`` must be in [0, 1]."""
+    return {"status": STATUS_MEASURED, "score": round(float(score), 4), **details}
+
+
+def sub_not_evaluated(reason: str, **details) -> dict:
+    """A sub-check that could not be measured. It never receives a score."""
+    return {"status": STATUS_NOT_EVALUATED, "score": None, "reason": reason, **details}
+
+
+def to_numpy(x) -> np.ndarray:
+    """torch.Tensor / ndarray / list -> ndarray. Checkers only work on numpy."""
+    if hasattr(x, "detach"):
+        x = x.detach().cpu().numpy()
+    return np.asarray(x)
+
+
+def declared_provenance(*metas) -> str | None:
+    """First ``data_source`` declared by any of the given metadata dicts, else None."""
+    for m in metas:
+        if m and m.get("data_source"):
+            return str(m["data_source"])
+    return None
+
+
+def _jsonable(o: Any) -> Any:
+    """Convert numpy/pandas values to plain JSON types (NaN -> null)."""
+    if isinstance(o, dict):
+        return {str(k): _jsonable(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple, set)):
+        return [_jsonable(v) for v in o]
+    if isinstance(o, np.bool_):
+        return bool(o)
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, (np.floating, float)):
+        f = float(o)
+        return None if math.isnan(f) else f
+    if isinstance(o, (pd.Timestamp, datetime)):
+        return o.isoformat()
+    return o
+
+
 @dataclass
 class CheckResult:
-    """Kết quả của một tiêu chí đánh giá."""
+    """
+    Result of one quality criterion.
+
+    status == "measured"       -> score is a float in [0, 1]
+    status == "not_evaluated"  -> score is None, ``reason`` says why
+    status == "error"          -> score is None, ``reason`` holds the exception
+
+    A criterion that could not be measured must NOT be given a score.
+    The first five fields keep the old positional order for existing callers.
+    """
     name: str
-    score: float              # ∈ [0, 1], 1 = hoàn hảo
+    score: float | None = None          # ∈ [0, 1] only when status == "measured"
     details: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
     info: list = field(default_factory=list)
+    status: str = STATUS_MEASURED
+    reason: str = ""
+    n_evaluated: int | None = None      # sub-checks that were measured
+    n_total: int | None = None          # sub-checks that exist
+
+    def __post_init__(self):
+        if self.status not in _STATUSES:
+            raise ValueError(f"unknown status {self.status!r}")
+        if self.status == STATUS_MEASURED:
+            if self.score is None or math.isnan(float(self.score)) or not 0.0 <= float(self.score) <= 1.0:
+                raise ValueError(f"measured result needs a score in [0, 1], got {self.score!r}")
+        else:
+            if self.score is not None:
+                raise ValueError("score must be None unless status == 'measured'")
+            if not self.reason:
+                raise ValueError("a result that is not measured needs a reason")
+
+    @classmethod
+    def not_evaluated(cls, name: str, reason: str, **kw) -> "CheckResult":
+        return cls(name=name, score=None, status=STATUS_NOT_EVALUATED, reason=reason, **kw)
+
+    @classmethod
+    def error(cls, name: str, reason: str, **kw) -> "CheckResult":
+        return cls(name=name, score=None, status=STATUS_ERROR, reason=reason, **kw)
+
+    @classmethod
+    def from_subchecks(cls, name: str, subchecks: dict, **kw) -> "CheckResult":
+        """Mean of the measured sub-checks only; not_evaluated ones are excluded and counted."""
+        parts = {k: v for k, v in subchecks.items() if isinstance(v, dict) and "status" in v}
+        measured = [v["score"] for v in parts.values() if v["status"] == STATUS_MEASURED]
+        if not measured:
+            why = "; ".join(f"{k}: {v.get('reason', '')}" for k, v in parts.items())
+            return cls.not_evaluated(name, f"no sub-check could be measured ({why})",
+                                     details=subchecks, n_evaluated=0, n_total=len(parts), **kw)
+        return cls(name=name, score=sum(measured) / len(measured), details=subchecks,
+                   n_evaluated=len(measured), n_total=len(parts), **kw)
+
+    def to_dict(self) -> dict:
+        return _jsonable({
+            "name": self.name, "status": self.status, "score": self.score,
+            "reason": self.reason, "n_evaluated": self.n_evaluated, "n_total": self.n_total,
+            "details": self.details, "warnings": self.warnings, "info": self.info,
+        })
 
 
 # ═══════════════════════════════════════════════════
@@ -60,7 +162,7 @@ class DataLoader:
       - zone_labels.csv  : file zone labels gốc để đối chiếu với tensor Z
     """
 
-    def __init__(self, project_root: str = "."):
+    def __init__(self, project_root: str = ".", canonical_csv: str | None = None):
         self.root = project_root
         self.processed_dir = os.path.join(project_root, "data", "processed")
         self.raw_dir = os.path.join(project_root, "data", "raw")
@@ -76,6 +178,10 @@ class DataLoader:
         self._dataset = None
         self._meta = None
         self._df_zones = None
+
+        # Optional HCM-Real canonical CSV (real timestamps + observation_status)
+        self.canonical_csv = canonical_csv
+        self._canonical_df = None
 
     # ── Kiểm tra file tồn tại ──
 
@@ -119,7 +225,7 @@ class DataLoader:
     def meta(self) -> dict:
         """Load meta.json → dict metadata."""
         if self._meta is None and self.has_meta:
-            with open(self.meta_path) as f:
+            with open(self.meta_path, encoding="utf-8") as f:
                 self._meta = json.load(f)
         return self._meta
 
@@ -130,6 +236,26 @@ class DataLoader:
             self._df_zones = pd.read_csv(self.zone_path)
         return self._df_zones
 
+    @property
+    def raw_meta(self) -> dict | None:
+        """Provenance sidecar of the raw synthetic traffic file (data_source, simulator, seed)."""
+        path = os.path.join(self.raw_dir, "hcm_sim_traffic.meta.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        return None
+
+    @property
+    def has_canonical(self) -> bool:
+        return bool(self.canonical_csv) and os.path.exists(self.canonical_csv)
+
+    @property
+    def canonical_df(self) -> pd.DataFrame | None:
+        """Canonical CSV as a DataFrame, or None when no canonical CSV was given."""
+        if self._canonical_df is None and self.has_canonical:
+            self._canonical_df = pd.read_csv(self.canonical_csv)
+        return self._canonical_df
+
     def summary(self) -> dict:
         """Trả về tóm tắt các file dữ liệu đã xử lý có sẵn."""
         available = {
@@ -139,4 +265,6 @@ class DataLoader:
             "tomtom_traffic.csv (raw)": self.has_raw_tomtom,
             "zone_labels.csv (raw)": self.has_raw_zone,
         }
+        if self.canonical_csv:
+            available[f"canonical CSV ({os.path.basename(self.canonical_csv)})"] = self.has_canonical
         return {"available": available}
