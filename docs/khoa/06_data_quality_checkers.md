@@ -133,11 +133,12 @@ nguồn.
 ```bash
 python scripts/generate_quality_report.py \
     --canonical-csv data/processed/hcm_real_tomtom_v1/hcm_real_tomtom_canonical.csv \
-    --interval-min 60 --window-len 36 \
+    --interval-min 60 --window-len 9 \
     --output data/results/data_quality_report.md \
     --json-output data/results/data_quality_report.json -v
 ```
 
+- `--window-len` = `t_in + t_out` của benchmark. HCM-Real dùng `6 + 3 = 9` (`benchmark/hcm_real_windows.py`); `36` là cấu hình của Sim, đừng dùng cho dữ liệu thật.
 - Có `--canonical-csv` thì không còn bắt buộc `graph_dataset.pt`.
 - Exit code: `0` tốt, `1` thiếu dữ liệu đầu vào, `2` điểm < 0.5, `3` **không tiêu chí nào đo được** (JSON/MD vẫn được ghi).
 - JSON: `overall_score` (có thể `null`), `evaluation_coverage`, `results.<criterion>.{status,score,reason,n_evaluated,n_total,details}`.
@@ -157,9 +158,7 @@ CLI end-to-end trên canonical CSV + raw: **Overall 0.8658, đo được 4/5.**
 | Source Reliability | measured (3/3) | 0.9479 | 246 lỗi (42 timeout + 204 network), 4 233 `not_collected`, 2 node road_closed kéo dài |
 
 Hai node `ben_thanh_market` và `district_1` bị road_closed liên tục.
-`continuity = 0.0`: chỉ 349/623 snapshot có đủ 15 node, chuỗi liền dài nhất là **35** snapshot — thiếu đúng 1 so với
-cửa sổ 36 → 0/588 cửa sổ. Đã đối chiếu độc lập bằng pandas (khớp). Kết quả nhạy với `window_len`, nên trong paper nên
-báo `longest_run` chứ đừng chỉ báo con số 0.0.
+`continuity` phụ thuộc `window_len`: với **9** (cấu hình thật của HCM-Real) là **0.2228** (137/615 cửa sổ hoàn toàn quan sát); với 12 là 0.1454; với 36 (cấu hình Sim) là 0.0. Chỉ 349/623 snapshot có đủ 15 node và chuỗi liền dài nhất là **35** snapshot (đã đối chiếu độc lập bằng pandas, khớp). Bảng trên dùng `--window-len 36` nên Freshness 0.5155 là số của cấu hình đó; với `--window-len 9` điểm Freshness sẽ cao hơn.
 
 ---
 
@@ -201,3 +200,25 @@ Ba test collect lỗi `fcntl` (`collection_schedule`, `tomtom_candidate_probe`, 
 Chưa sửa, cần nhóm quyết:
 - `coverage` giữ các dòng `missing` của 2 node không bao giờ observed trong mẫu số, còn `continuity` loại hẳn 2 node đó → hai sub-check đối xử hai node này khác nhau.
 - "Snapshot đầy đủ" của `continuity` = đủ 15 node observed (quality_summary đếm đủ 17 node retrieved → 347 vs 349). Phụ thuộc model có masking node thiếu hay không.
+
+---
+
+## 9. Lưu ý khi trích số vào paper (chỉ là cách đọc, chưa đổi code)
+
+1. **Coverage có hai định nghĩa.** Checker: `observed / (rows − road_closed)` = **0.5464**. `hcm_real_quality_report.md`: `observed / rows` = **0.5094**.
+   Cùng 10 591 dòng, 5 395 observed, 717 road_closed; chỉ khác mẫu số. Khi viết paper phải nói rõ đang dùng định nghĩa nào,
+   và dùng một định nghĩa duy nhất trong cả bài. (Hai node không bao giờ observed vẫn nằm trong mẫu số của coverage,
+   còn `continuity` loại chúng; nếu loại cả hai thì coverage = 5395/9345 = 0.5773. Chưa đổi, chờ nhóm chốt.)
+2. **Continuity: báo kèm `window_len` và `longest_run`.** Con số đơn lẻ dễ hiểu sai. Benchmark thật dùng `Y_valid` để che
+   mục tiêu thiếu nên **không** đòi cửa sổ phải quan sát đủ; "137/615 cửa sổ 9 giờ hoàn toàn quan sát" là cách nói đúng.
+3. **Freshness: báo từng sub-score** (coverage, continuity, cadence, age), không báo điểm gộp. `cadence` gần như luôn 1.0
+   (lưới do mình khai báo), `age` phụ thuộc ngưỡng tuỳ ý → trung bình của chúng không có nghĩa.
+4. **Ngưỡng** `persistent_closure_share = 0.95`, `DISTANCE_REL_TOL = 0.25`, `min_confidence = 0.5`: đổi trong khoảng hợp lý
+   không làm kết quả đổi trên dữ liệu hiện tại; ghi giá trị đã dùng trong phần phương pháp.
+5. **Overall khi có cả `.pt` và canonical CSV trộn hai dataset** (có ghi chú trong report). Đừng trích làm chất lượng HCM-Real;
+   trích điểm từng criterion/sub-check.
+
+### Việc để sau (đã thống nhất, chưa làm)
+
+- Khi có `--canonical-csv` thì bỏ qua `graph_dataset.pt` legacy (cờ `--include-pt` để đo cả hai).
+- Đặt mặc định `--window-len` cho HCM-Real = 9 (hoặc đọc từ cấu hình của `build_hcm_real_windows.py`).
