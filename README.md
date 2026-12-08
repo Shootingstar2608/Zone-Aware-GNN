@@ -7,6 +7,17 @@
 > Non-IID có thể tái lập; không diễn giải kết quả như hiệu năng trên traffic thực.
 > Contract chính thức: [`docs/hcm_sim_v1_spec.md`](docs/hcm_sim_v1_spec.md).
 
+> **HCM-Real cập nhật 30/11/2026:** collector mặc định dùng registry v2,
+> thay hai anchor luôn báo closure và lưu raw vào thư mục riêng. Adapter mới
+> tạo cửa sổ hourly 6h -> 3h với input/target masks; chưa cắm trực tiếp vào
+> trainer legacy. Hướng dẫn thu, build và kiểm tra readiness:
+> [`docs/hcm_real_tomtom_collection.md`](docs/hcm_real_tomtom_collection.md).
+
+> Đã có thêm dữ liệu observed **METR-LA (207 sensor, 34.272 snapshot)** để
+> bắt đầu thí nghiệm khi HCM-Real đang thu. Tải/build bằng
+> `python scripts/download_metr_la.py` và `python scripts/prepare_metr_la.py`.
+> Consumer lazy có train-only scaling và target mask; dữ liệu được lưu riêng.
+
 ---
 
 ## 📐 Kiến trúc Mô hình

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check HCM TomTom schedule every 15 minutes (bounded burst, then hourly)
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+Persistent=true
+AccuracySec=10s
+Unit=zone-aware-tomtom.service
+
+[Install]
+WantedBy=timers.target

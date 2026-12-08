@@ -1,0 +1,69 @@
+{
+  "lstm_axes": {
+    "actual": [
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          2.0,
+          10.0
+        ],
+        [
+          11.0,
+          12.0
+        ]
+      ]
+    ],
+    "expected": [
+      [
+        [
+          0.0,
+          10.0
+        ],
+        [
+          1.0,
+          11.0
+        ],
+        [
+          2.0,
+          12.0
+        ]
+      ]
+    ]
+  },
+  "noniid_persistence_units": {
+    "all_inputs_observed": true,
+    "runner_MAE": 1.4995932579040527,
+    "raw_units_MAE": 0.26378875970840454
+  },
+  "hidden_label_access": {
+    "hidden_node": 0,
+    "original_MAE": 0.25122198462486267,
+    "MAE_after_adding_1000_to_hidden_train_labels": 59.06068420410156
+  },
+  "zone_dependence": {
+    "zone_concat": 0.0,
+    "zone_weight": 1.116310954093933,
+    "zone_full": 0.732674241065979
+  },
+  "partition_gap_boundary": {
+    "validator_accepts_start_distance_35": true,
+    "window_width": 36,
+    "shared_raw_snapshot": 35
+  },
+  "frozen_gap_boundary_accepted": true,
+  "seasonal_naive": {
+    "MAE": 0.06633187085390091,
+    "latest_used_timestamp_relative_to_first_forecast_step": -73,
+    "causal_current_setting": true,
+    "neural_history_hours": 3.0,
+    "seasonal_lag_hours": 24
+  },
+  "actual_split_sizes": [
+    1857,
+    265,
+    461
+  ]
+}

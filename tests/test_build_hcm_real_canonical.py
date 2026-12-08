@@ -92,3 +92,20 @@ def test_road_closure_becomes_available_closed_status_not_missing_or_zero_speed(
     assert closed["road_closure"] is True
     assert closed["current_travel_time_s"] is None
     assert summary["road_closed_rows"] == 1
+
+
+def test_failed_and_uncollected_tail_is_included_and_quality_reports_node_support():
+    rows = [raw("a", "2026-10-28T01:00:49+00:00", "2026-10-28T08:00:49+07:00")]
+    for row in rows:
+        row["_observed_utc"] = builder.datetime.fromisoformat(row["timestamp_utc"])
+        row["_bucket_utc"] = builder.floor_interval(row["_observed_utc"], 60)
+    failed_at = builder.datetime.fromisoformat("2026-10-28T02:00:00+00:00")
+    end = builder.datetime.fromisoformat("2026-10-28T03:00:00+00:00")
+    records, summary = builder.build_canonical(rows, {(failed_at, "a"): "api_timeout"}, segments(), "a"*64, 60, "test", .5, end)
+    assert len(records) == 6
+    assert summary["n_snapshots"] == 3
+    assert summary["per_node"]["a"]["longest_usable_run_steps"] == 1
+    assert summary["nodes_without_usable_traffic"] == ["b"]
+    assert summary["per_local_day"]["2026-10-28"]["expected_rows"] == 6
+    assert any(row["missing_reason"] == "api_timeout" for row in records)
+    assert builder.failure_reason({"status": 200, "error": "invalid_payload"}) == "invalid_payload"

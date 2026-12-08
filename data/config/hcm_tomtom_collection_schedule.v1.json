@@ -1,0 +1,16 @@
+{
+  "schedule_version": "bounded-burst-v1",
+  "created_at_utc": "2026-11-30T05:14:00+00:00",
+  "fast_interval_min": 15,
+  "fast_until_utc": "2026-12-03T07:15:00+00:00",
+  "steady_interval_min": 60,
+  "monthly_local_attempt_cap": 18000,
+  "allowance_reference": {
+    "url": "https://docs.tomtom.com/pricing",
+    "checked_on": "2026-11-30",
+    "public_flow_segment_free_monthly": 20000,
+    "account_specific_allowance_verified": false
+  },
+  "note": "Cap counts this collector and conservatively seeds its historical raw requests. Other account consumers are outside local accounting; do not treat this as a billing guarantee. Frozen segment registry is unchanged.",
+  "effective_start_utc": "2026-11-30T07:15:00+00:00"
+}

@@ -5,6 +5,12 @@ __pycache__/
 .eggs/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # Virtual environment
 venv/
@@ -24,9 +30,14 @@ env/
 # Observed API responses may be large and their redistribution can be restricted
 # by the source terms. Keep the collector/configuration in Git, not raw responses.
 data/raw/tomtom_hcm_segments/
+data/raw/tomtom_hcm_segments_v2/
+data/raw/tomtom_request_budget.json*
+data/raw/metr_la/
+data/processed/metr_la/
 # Canonical artifacts derived from TomTom remain in the team's controlled
 # storage until the redistribution terms have been reviewed.
 data/processed/hcm_real_tomtom_v1/
+data/processed/hcm_real_tomtom_v2/
 # Data: raw inputs duoc track de clone sach chay duoc ngay (2.9MB + 1.8MB).
 # Chi checkpoint model la khong track.
 
@@ -58,3 +69,4 @@ docs/q3_team_execution_plan.md
 docs/q3_team_execution_plan.docx
 scripts/dev/export_q3_plan_docx.py
 docs/.~lock.*#
+~$*.docx

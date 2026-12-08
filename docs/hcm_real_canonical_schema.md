@@ -1,5 +1,54 @@
 # HCM-Real-TomTom v1: schema canonical
 
+## Lưu ý diễn giải roadClosure — kiểm tra ngày 30/11/2026
+
+`roadClosure` là cờ do TomTom cung cấp. Quy tắc canonical v1.1 đặt các trường
+traffic của `road_closed` thành null là **chính sách loại target của project**,
+không phải khẳng định rằng TomTom không trả các trường số hoặc các số đó chắc
+chắn sai. Raw JSON/CSV vẫn giữ speed, travel time, confidence và closure gốc.
+`not_applicable_traffic_metrics` trong schema hiện hành phải được hiểu là
+“không dùng trong view open-road theo chính sách này”, không phải kết luận
+thực địa đã được xác minh. Contract này được giữ nguyên để không đổi ý nghĩa
+các artifact đã sinh.
+
+Tài liệu [Flow Segment Data](https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-flow/flow-segment-data)
+định nghĩa closure và speed riêng; ví dụ response chính thức có cả speed dương
+và `roadClosure=true`. Tài liệu không đủ để kết luận vì sao các đoạn cũ của
+nhóm luôn có tổ hợp này. Không áp quy tắc speed=0 của sản phẩm Route Monitoring
+sang endpoint Flow Segment Data.
+
+Probe trực tiếp cùng tọa độ cũ cho thấy zoom 10/18 có thể trả **OpenLR khác**:
+District 1 khoảng 10,85 km -> 0,80 km, Ben Thanh khoảng 14,13 km -> 0,60 km;
+cờ tại zoom 10 là true, tại zoom 18 là false trong lượt probe. Đây là bằng
+chứng về việc chọn đoạn đường theo zoom, chưa chứng minh cờ của đoạn dài sai
+hoặc xác minh trạng thái đường trong tháng 10. Không đổi zoom rồi ghép ngầm
+lịch sử, và không mô tả số đo đoạn dài như speed tại một giao lộ nhỏ.
+
+Đã thêm một view phân tích riêng, không thay đổi collector/registry/mask đang
+dùng:
+
+```bash
+python scripts/analyze_tomtom_closure.py
+```
+
+Output local ở
+`data/processed/hcm_real_tomtom_v1/closure_policy_study_20261130/` giữ nguyên
+reported metrics và cờ gốc, thêm hai điều kiện:
+
+- `numeric_eligible`: trường số hữu hạn, dương, confidence >= 0.5 và ratio
+  nhất quán. Đây chỉ là numeric screening, không xác nhận ground truth.
+- `open_road_eligible`: numeric screening cộng điều kiện closure=false.
+
+Trên 7.681 hourly rows nhận được, strict policy giữ 6.781; numeric-only view
+có 7.681, gồm 900 row báo closure. Trong đó Bến Thành 450 row và District 1
+449 row vẫn có reported metrics vượt numeric screening. Không tính những row
+này là “traffic thực đã xác minh” chỉ vì vượt kiểm tra số học. CSV phân tích
+chỉ chứa row đã nhận, không materialize grid missing, và chưa phải input của
+trainer hay canonical schema v1.1.
+
+Kết quả gọn và nguồn đối chiếu nằm ở
+`data/results/road_closure_investigation_20261130.json`.
+
 ## Mục đích
 
 Đây là hợp đồng dữ liệu chung cho HCM-Real-TomTom. Một record biểu diễn một
