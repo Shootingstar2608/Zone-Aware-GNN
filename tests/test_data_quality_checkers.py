@@ -215,3 +215,49 @@ def test_source_reliability_missing_columns_not_evaluated():
     assert r.details["confidence"]["status"] == "not_evaluated"
     assert r.details["retrieval_errors"]["status"] == "not_evaluated"
     assert r.details["persistent_closure"]["status"] == "measured"
+
+
+# ───────────── follow-ups from the Windows test report ─────────────
+
+def test_validity_unmeasurable_subchecks_are_not_evaluated_not_zero():
+    # non-square A and an empty Y used to be "measured 0.0"
+    r = ValidityChecker().check(loader(has_dataset=True, dataset=tiny_ds(A=np.ones((2, 3)), Y=np.zeros((0, 2, 3)))))
+    assert r.details["adjacency"]["status"] == "not_evaluated"
+    assert r.details["Y_target"]["status"] == "not_evaluated"
+
+
+def test_cross_source_zero_distance_pair_is_agreement_not_nan(tmp_path):
+    pd.DataFrame({"origin": ["a", "a"], "destination": ["b", "c"], "distance_m": [0, 1000]}).to_csv(tmp_path / "o.csv", index=False)
+    pd.DataFrame({"src_name": ["a", "a"], "dst_name": ["b", "c"], "length_m": [0, 1000]}).to_csv(tmp_path / "t.csv", index=False)
+    ld = loader(raw_meta={"data_source": "observed"}, has_raw_osrm=True, has_raw_tomtom=True,
+                osrm_path=str(tmp_path / "o.csv"), tomtom_path=str(tmp_path / "t.csv"))
+    s = ConsistencyChecker()._cross_source(ld, [])
+    assert s["status"] == "measured" and s["score"] == 1.0
+
+
+def test_hour_dow_accepts_plain_numpy():
+    from benchmark.checkers import FreshnessChecker
+    s = FreshnessChecker()._hour_dow({"hour": np.arange(24), "dow": np.arange(24) % 7})
+    assert s["status"] == "measured" and s["hour_coverage"] == 1.0
+
+
+def test_scope_note_when_two_datasets_are_mixed():
+    from benchmark.data_quality import DataQualityAssessor
+    a = DataQualityAssessor.__new__(DataQualityAssessor)
+    a.loader = SimpleNamespace(has_dataset=True, has_canonical=True)
+    assert a._scope_notes() and "mixes two datasets" in a._scope_notes()[0]
+    a.loader = SimpleNamespace(has_dataset=False, has_canonical=True)
+    assert a._scope_notes() == []
+
+
+def test_cli_rejects_missing_canonical_csv(tmp_path):
+    import os
+    import subprocess
+    import sys
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    script = os.path.join(root, "scripts", "generate_quality_report.py")
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")   # non-UTF-8 pipe: must not crash on emoji
+    p = subprocess.run([sys.executable, script, "--project-root", str(tmp_path),
+                        "--canonical-csv", str(tmp_path / "TYPO.csv")], capture_output=True, env=env)
+    assert p.returncode == 1                             # clear error, not a silent score
+    assert b"UnicodeEncodeError" not in p.stderr

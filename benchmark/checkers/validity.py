@@ -86,7 +86,7 @@ class ValidityChecker:
     def _adjacency(self, A) -> dict:
         A = to_numpy(A).astype(float)
         if A.ndim != 2 or A.shape[0] != A.shape[1]:
-            return sub_measured(0.0, is_square=False, shape=list(A.shape))
+            return sub_not_evaluated(f"A is not a square matrix: shape {list(A.shape)}", shape=list(A.shape))
         in_range = np.isfinite(A) & (A >= -1e-6) & (A <= 1 + 1e-6)
         diag = np.diag(A)
         no_loop = np.isfinite(diag) & (np.abs(diag) <= 1e-6)
@@ -101,9 +101,11 @@ class ValidityChecker:
 
     def _target(self, Y) -> dict:
         Y = to_numpy(Y).astype(float)
+        if Y.size == 0:
+            return sub_not_evaluated("Y is empty")
         lo, hi = self.TARGET_RANGE
         ok, nonfinite, below, above = self._in_range(Y, lo, hi)
-        return sub_measured(ok / Y.size if Y.size else 0.0, range=[lo, hi], n_nonfinite=nonfinite,
+        return sub_measured(ok / Y.size, range=[lo, hi], n_nonfinite=nonfinite,
                             n_below_min=below, n_above_max=above,
                             note="assumes Y is congestion_ratio-like")
 

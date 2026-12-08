@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .base import CheckResult, sub_measured, sub_not_evaluated
+from .base import CheckResult, sub_measured, sub_not_evaluated, to_numpy
 
 _EPOCH = pd.Timestamp("1970-01-01", tz="UTC")
 _TIME_AXIS_CHECKS = ("coverage", "continuity", "cadence", "age")
@@ -194,8 +194,8 @@ class FreshnessChecker:
     def _hour_dow(self, ds: dict) -> dict:
         if "hour" not in ds or "dow" not in ds:
             return sub_not_evaluated("graph_dataset.pt has no 'hour'/'dow' tensors")
-        hours = set(int(h) for h in np.unique(ds["hour"].numpy()))
-        dows = set(int(d) for d in np.unique(ds["dow"].numpy()))
+        hours = set(int(h) for h in np.unique(to_numpy(ds["hour"])))
+        dows = set(int(d) for d in np.unique(to_numpy(ds["dow"])))
         return sub_measured((len(hours) / 24 + len(dows) / 7) / 2,
                             hour_coverage=len(hours) / 24, dow_coverage=len(dows) / 7,
                             missing_hours=sorted(set(range(24)) - hours))

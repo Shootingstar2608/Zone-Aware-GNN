@@ -34,6 +34,13 @@ from benchmark.data_quality import DataQualityAssessor
 
 
 def main():
+    # emoji / Vietnamese in output must not crash when stdout is a pipe/file on Windows (cp1252)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
     parser = argparse.ArgumentParser(
         description="Sinh báo cáo chất lượng dữ liệu cho Zone-Aware-GNN"
     )
@@ -69,6 +76,10 @@ def main():
     )
 
     # ── Kiểm tra dữ liệu tồn tại ──
+    # an explicit path that does not exist is a user error, never a silent fall-back to the legacy .pt
+    if args.canonical_csv is not None and not os.path.isfile(args.canonical_csv):
+        print(f"❌ --canonical-csv không tồn tại: {args.canonical_csv}")
+        sys.exit(1)
     dataset_path = os.path.join(project_root, "data", "processed", "graph_dataset.pt")
     if args.canonical_csv is None and not os.path.exists(dataset_path):
         print(f"❌ Không tìm thấy {dataset_path}")
@@ -125,6 +136,8 @@ def main():
         json.dump(assessor.to_dict(), f, indent=2, ensure_ascii=False)
     print(f"   JSON: {json_path}")
 
+    for note in report_data.get("notes", []):
+        print(f"   ⚠️ {note}")
     overall = report_data["overall_score"]
     cov = report_data["evaluation_coverage"]
     print(f"   Overall Score: {assessor._fmt(overall)} (measured {cov['measured']}/{cov['total']} criteria)")

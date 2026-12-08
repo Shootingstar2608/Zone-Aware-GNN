@@ -104,6 +104,7 @@ class DataQualityAssessor:
         return {
             "overall_score": overall,
             "evaluation_coverage": {"measured": n_meas, "total": n_tot},
+            "notes": self._scope_notes(),
             "results": self._results,
             "data_summary": summary,
             "timestamp": datetime.now().isoformat(),
@@ -116,6 +117,16 @@ class DataQualityAssessor:
         measured = [r.score for r in self._results.values() if r.score is not None]
         mean = sum(measured) / len(measured) if measured else None
         return mean, len(measured), len(self._results)
+
+    def _scope_notes(self) -> list:
+        """Caveats about WHAT the overall score is an average over."""
+        notes = []
+        if self.loader.has_dataset and self.loader.has_canonical:
+            notes.append(
+                "Overall mixes two datasets: criteria that read graph_dataset.pt (processed tensors) and criteria "
+                "that read the canonical CSV. Do not quote it as the quality of either dataset alone; "
+                "read the per-criterion scores and sub-checks.")
+        return notes
 
     @staticmethod
     def _fmt(score) -> str:
@@ -133,6 +144,7 @@ class DataQualityAssessor:
         return {
             "overall_score": overall,
             "evaluation_coverage": {"measured": n_meas, "total": n_tot},
+            "notes": self._scope_notes(),
             "results": {k: r.to_dict() for k, r in self._results.items()},
             "timestamp": datetime.now().isoformat(),
         }
@@ -191,6 +203,9 @@ class DataQualityAssessor:
             
         lines.append(f"| **Overall** | **{self._fmt(overall)}** | | (mean of measured criteria: {n_meas}/{n_tot} measured) |")
         lines.append("")
+        for note in self._scope_notes():
+            lines.append(f"> ⚠️ {note}")
+            lines.append("")
 
         # Chi tiết từng tiêu chí
         for i, (key, result) in enumerate(self._results.items(), 1):

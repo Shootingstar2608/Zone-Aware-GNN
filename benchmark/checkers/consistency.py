@@ -113,7 +113,9 @@ class ConsistencyChecker:
         counts = {"n_osrm_pairs": len(a), "n_other_pairs": len(b), "n_joined_pairs": len(j)}
         if j.empty:
             return sub_not_evaluated("no OD pair appears in both raw files", **counts)
-        rel = (j["osrm_m"] - j["other_m"]).abs() / np.maximum(j["osrm_m"], j["other_m"])
+        denom = np.maximum(j["osrm_m"], j["other_m"])
+        # two zero distances agree exactly; 0/0 must not become NaN ("disagreement")
+        rel = ((j["osrm_m"] - j["other_m"]).abs() / denom.where(denom > 0, 1.0)).where(denom > 0, 0.0)
         agree = float((rel <= self.DISTANCE_REL_TOL).mean())
         extra = {**counts, "distance_rel_tol": self.DISTANCE_REL_TOL,
                  "median_rel_diff": round(float(rel.median()), 4)}

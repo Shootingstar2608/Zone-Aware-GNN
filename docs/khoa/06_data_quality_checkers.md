@@ -182,3 +182,22 @@ báo `longest_run` chứ đừng chỉ báo con số 0.0.
   (sandbox không cài được torch). Test dùng numpy; xem checklist test đã gửi kèm để tự xác nhận.
 - Chưa so với `HCMRealQualityEvaluator` của nhánh `feat/member-b-pipeline-hardening` — nhánh đó có cùng bẫy Lỗi 5
   (điểm khi không đo được); nên tái dùng khung `CheckResult`, không tái dùng cách tính điểm.
+
+---
+
+## 8. Sau khi test trên Windows (torch thật, 2026-12-08)
+
+Kết quả: 126 test pass (94 cũ + 32 mới), CLI trên HCM-Real khớp số trong §5; Overall khi có `graph_dataset.pt` = 0.8927 (5/5).
+Ba test collect lỗi `fcntl` (`collection_schedule`, `tomtom_candidate_probe`, `tomtom_segment_collector`) **có từ trước**, ngoài phạm vi Lỗi 5.
+
+Đã sửa sau test (kèm test): 
+- `--canonical-csv` trỏ tới file không tồn tại → CLI báo lỗi, exit 1 (trước: im lặng chấm trên `.pt` legacy, ra 1.0).
+- CLI không còn crash `UnicodeEncodeError` khi stdout bị pipe trên Windows (reconfigure UTF-8).
+- Khi cả `.pt` và canonical CSV cùng được dùng, JSON/MD/CLI ghi chú: **Overall trộn hai dataset**, đừng trích như chất lượng HCM-Real.
+- Validity: `A` không vuông / `Y` rỗng → `not_evaluated` (trước: `measured 0.0`).
+- Consistency: cặp OD hai khoảng cách đều 0 tính là khớp (trước: NaN → lệch).
+- `_hour_dow` dùng `to_numpy`; `meta.json` mở với `encoding="utf-8"`; sửa docstring đầu `base.py`.
+
+Chưa sửa, cần nhóm quyết:
+- `coverage` giữ các dòng `missing` của 2 node không bao giờ observed trong mẫu số, còn `continuity` loại hẳn 2 node đó → hai sub-check đối xử hai node này khác nhau.
+- "Snapshot đầy đủ" của `continuity` = đủ 15 node observed (quality_summary đếm đủ 17 node retrieved → 347 vs 349). Phụ thuộc model có masking node thiếu hay không.

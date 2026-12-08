@@ -1,7 +1,7 @@
 """
-benchmark/data_quality.py
-=========================
-Module đo lường chất lượng dữ liệu đã xử lý theo 5 tiêu chí:
+benchmark/checkers/base.py
+==========================
+Hợp đồng kết quả (CheckResult) + DataLoader dùng chung cho 5 tiêu chí chất lượng dữ liệu:
   1. Completeness  — Tính đầy đủ (tỷ lệ thiếu dữ liệu)
   2. Validity      — Tính hợp lệ (dữ liệu nằm trong miền giá trị hợp lý)
   3. Consistency   — Tính nhất quán (đối chiếu giữa các thành phần trong dataset)
@@ -225,7 +225,7 @@ class DataLoader:
     def meta(self) -> dict:
         """Load meta.json → dict metadata."""
         if self._meta is None and self.has_meta:
-            with open(self.meta_path) as f:
+            with open(self.meta_path, encoding="utf-8") as f:
                 self._meta = json.load(f)
         return self._meta
 
