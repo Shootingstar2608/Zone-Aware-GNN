@@ -54,13 +54,14 @@ class DataQualityAssessor:
         - generate_markdown_report(): sinh file .md chi tiết
     """
 
-    def __init__(self, project_root: str = "."):
-        self.loader = DataLoader(project_root)
+    def __init__(self, project_root: str = ".", canonical_csv: str | None = None,
+                 freshness_kwargs: dict | None = None):
+        self.loader = DataLoader(project_root, canonical_csv=canonical_csv)
         self.checkers = {
             "completeness": CompletenessChecker(),
             "validity": ValidityChecker(),
             "consistency": ConsistencyChecker(),
-            "freshness": FreshnessChecker(),
+            "freshness": FreshnessChecker(**(freshness_kwargs or {})),
             "source_reliability": SourceReliabilityChecker(),
         }
         self._results: dict[str, CheckResult] = {}
@@ -84,28 +85,67 @@ class DataQualityAssessor:
             print(f"🔍 Checking {key}...")
             try:
                 result = checker.check(self.loader)
-                self._results[key] = result
-                icon = "✅" if result.score >= 0.8 else "⚠️" if result.score >= 0.6 else "❌"
-                print(f"  {icon} {result.name}: {result.score:.4f}")
-                for w in result.warnings:
-                    print(f"    {w}")
             except Exception as e:
                 print(f"  ❌ {key}: ERROR — {e}")
-                self._results[key] = CheckResult(
-                    name=key, score=0.0, warnings=[f"Error: {e}"]
-                )
+                result = CheckResult.error(key, f"{type(e).__name__}: {e}")
+            self._results[key] = result
+            suffix = f"  [{result.status}: {result.reason}]" if result.status != "measured" else ""
+            print(f"  {self._icon(result)} {result.name}: {self._fmt(result.score)}{suffix}")
+            for w in result.warnings:
+                print(f"    {w}")
 
-        # Overall score = trung bình cộng 5 scores
-        overall = float(np.mean([r.score for r in self._results.values()]))
+        # Overall = mean of the criteria that were actually measured (+ published coverage)
+        overall, n_meas, n_tot = self._overall()
 
         print(f"\n{'=' * 60}")
-        print(f"  Overall Quality Score: {overall:.4f}")
+        print(f"  Overall Quality Score: {self._fmt(overall)}  (measured {n_meas}/{n_tot} criteria)")
         print(f"{'=' * 60}\n")
 
         return {
             "overall_score": overall,
+            "evaluation_coverage": {"measured": n_meas, "total": n_tot},
+            "notes": self._scope_notes(),
             "results": self._results,
             "data_summary": summary,
+            "timestamp": datetime.now().isoformat(),
+        }
+
+    # ── helpers: None-safe scoring / rendering ──
+
+    def _overall(self):
+        """(mean of measured scores or None, n measured, n criteria)."""
+        measured = [r.score for r in self._results.values() if r.score is not None]
+        mean = sum(measured) / len(measured) if measured else None
+        return mean, len(measured), len(self._results)
+
+    def _scope_notes(self) -> list:
+        """Caveats about WHAT the overall score is an average over."""
+        notes = []
+        if self.loader.has_dataset and self.loader.has_canonical:
+            notes.append(
+                "Overall mixes two datasets: criteria that read graph_dataset.pt (processed tensors) and criteria "
+                "that read the canonical CSV. Do not quote it as the quality of either dataset alone; "
+                "read the per-criterion scores and sub-checks.")
+        return notes
+
+    @staticmethod
+    def _fmt(score) -> str:
+        return "n/a" if score is None else f"{score:.4f}"
+
+    @staticmethod
+    def _icon(result) -> str:
+        if result.score is None:
+            return "❌" if result.status == "error" else "⏸️"
+        return "✅" if result.score >= 0.8 else "⚠️" if result.score >= 0.6 else "❌"
+
+    def to_dict(self) -> dict:
+        """JSON-serialisable report (works when some or all criteria are not measured)."""
+        overall, n_meas, n_tot = self._overall()
+        return {
+            "overall_score": overall,
+            "evaluation_coverage": {"measured": n_meas, "total": n_tot},
+            "notes": self._scope_notes(),
+            "results": {k: r.to_dict() for k, r in self._results.items()},
             "timestamp": datetime.now().isoformat(),
         }
 
@@ -118,7 +158,7 @@ class DataQualityAssessor:
         if not self._results:
             self.run_all()
 
-        overall = float(np.mean([r.score for r in self._results.values()]))
+        overall, n_meas, n_tot = self._overall()
         summary = self.loader.summary()
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -141,7 +181,7 @@ class DataQualityAssessor:
         lines.append("|---|:---:|:---:|---|")
 
         for key, result in self._results.items():
-            icon = "✅" if result.score >= 0.8 else "⚠️" if result.score >= 0.6 else "❌"
+            icon = self._icon(result)
             
             # Khai thác sub-scores
             sub_scores_str = []
@@ -150,22 +190,29 @@ class DataQualityAssessor:
                     if isinstance(sub_val, dict) and "score" in sub_val:
                         sub_score = sub_val["score"]
                         info_str = str(sub_val.get("info", ""))
-                        if sub_score == 1.0 and "bỏ qua" in info_str.lower():
+                        if sub_score is None:
+                            sub_scores_str.append(f"`{sub_key}: n/a` (not evaluated)")
+                        elif sub_score == 1.0 and "bỏ qua" in info_str.lower():
                             sub_scores_str.append(f"`{sub_key}: {sub_score:.4f}` (bỏ qua)")
                         else:
                             sub_scores_str.append(f"`{sub_key}: {sub_score:.4f}`")
             
             sub_scores_cell = ", ".join(sub_scores_str) if sub_scores_str else "-"
             
-            lines.append(f"| {result.name} | {result.score:.4f} | {icon} | {sub_scores_cell} |")
+            lines.append(f"| {result.name} | {self._fmt(result.score)} | {icon} | {sub_scores_cell} |")
             
-        lines.append(f"| **Overall** | **{overall:.4f}** | | (Trung bình cộng 5 tiêu chí trên) |")
+        lines.append(f"| **Overall** | **{self._fmt(overall)}** | | (mean of measured criteria: {n_meas}/{n_tot} measured) |")
         lines.append("")
+        for note in self._scope_notes():
+            lines.append(f"> ⚠️ {note}")
+            lines.append("")
 
         # Chi tiết từng tiêu chí
         for i, (key, result) in enumerate(self._results.items(), 1):
             lines.append(f"---\n")
-            lines.append(f"## {i}. {result.name} (Score: {result.score:.4f})\n")
+            lines.append(f"## {i}. {result.name} (Score: {self._fmt(result.score)})\n")
+            if result.status != "measured":
+                lines.append(f"> **{result.status}** — {result.reason}\n")
 
             if result.warnings:
                 lines.append("### ⚠️ Warnings\n")
@@ -220,7 +267,9 @@ class DataQualityAssessor:
         recs = []
 
         for key, result in self._results.items():
-            if result.score < 0.6:
+            if result.score is None:
+                recs.append(f"⏸️ **{result.name}** not measured: {result.reason}")
+            elif result.score < 0.6:
                 recs.append(
                     f"🔴 **{result.name}** cần cải thiện gấp "
                     f"(score={result.score:.2f})")
@@ -230,11 +279,11 @@ class DataQualityAssessor:
                     f"(score={result.score:.2f})")
 
         comp = self._results.get("completeness")
-        if comp and comp.score >= 0.9:
+        if comp and comp.score is not None and comp.score >= 0.9:
             recs.append("✅ Dữ liệu đầy đủ, không cần bổ sung")
 
         fresh = self._results.get("freshness")
-        if fresh and fresh.score < 0.7:
+        if fresh and fresh.score is not None and fresh.score < 0.7:
             recs.append(
                 "📅 Nên thu thập thêm dữ liệu để cải thiện temporal coverage "
                 "(khuyến nghị: ≥ 7 ngày, bao phủ cả weekday và weekend)")

@@ -1,219 +1,201 @@
 """
-benchmark/data_quality.py
-=========================
-Module đo lường chất lượng dữ liệu đã xử lý theo 5 tiêu chí:
-  1. Completeness  — Tính đầy đủ (tỷ lệ thiếu dữ liệu)
-  2. Validity      — Tính hợp lệ (dữ liệu nằm trong miền giá trị hợp lý)
-  3. Consistency   — Tính nhất quán (đối chiếu giữa các thành phần trong dataset)
-  4. Freshness     — Độ tươi mới (mức độ bao phủ thời gian)
-  5. Source Reliability — Độ tin cậy nguồn (đánh giá từng nguồn OSRM/TomTom/OSM)
+benchmark/checkers/freshness.py
+===============================
+Freshness = how well the data covers the time axis, measured from REAL
+timestamps. Anything that cannot be measured is reported as ``not_evaluated``
+with a reason; it never receives a score.
 
-Đo lường trên dữ liệu đã xử lý:
-  - data/processed/graph_dataset.pt  (tensors A, Z, X, Y, time_labels, ...)
-  - data/processed/meta.json         (metadata: N, K, F, T_in, T_out, S, ...)
-  - data/raw/zone_labels.csv         (zone labels gốc để đối chiếu)
-
-Cách dùng:
-    from benchmark.data_quality import DataQualityAssessor
-    assessor = DataQualityAssessor(project_root=".")
-    report = assessor.run_all()
-    print(report["overall_score"])
+Sub-checks (each one is either measured or not_evaluated):
+  coverage           observed rows / (rows - road_closed rows)        [canonical CSV]
+  continuity         share of sliding windows (T_in + T_out) whose every
+                     snapshot is fully observed                       [canonical CSV]
+  cadence            share of timestamps aligned to the declared interval
+  age                data age vs a configured limit (needs as_of + max_age_hours)
+  hour_dow_coverage  variety of hour-of-day / day-of-week             [processed .pt]
 """
 
 from __future__ import annotations
 
-import json
-import os
-from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Any
-
 import numpy as np
 import pandas as pd
-import torch
 
-from .base import CheckResult, DataLoader
+from .base import CheckResult, sub_measured, sub_not_evaluated, to_numpy
 
-# ═══════════════════════════════════════════════════
-# TIÊU CHÍ 4: FRESHNESS — Độ tươi mới
-# Đo mức độ bao phủ thời gian của dữ liệu.
-# ═══════════════════════════════════════════════════
+_EPOCH = pd.Timestamp("1970-01-01", tz="UTC")
+_TIME_AXIS_CHECKS = ("coverage", "continuity", "cadence", "age")
+
+
+def _run_lengths(flags) -> list[int]:
+    """Lengths of consecutive True runs, e.g. [T, T, F, T] -> [2, 1]."""
+    runs, cur = [], 0
+    for f in flags:
+        if f:
+            cur += 1
+        elif cur:
+            runs.append(cur)
+            cur = 0
+    if cur:
+        runs.append(cur)
+    return runs
+
 
 class FreshnessChecker:
     """
-    Đo khoảng cách thời gian giữa các snapshot liên tiếp
-    và mức độ bao phủ các khung giờ.
-
-    Phân tích dựa trên dữ liệu đã xử lý:
-      - time_labels: phân phối 4 nhãn thời gian rời rạc
-        (0=night, 1=rush_morning, 2=rush_evening, 3=normal)
-      - hour, dow tensors (nếu có): phân phối giờ và ngày trong tuần
-      - Temporal coverage: ước lượng tổng thời gian bao phủ từ metadata
+    interval_min   declared sampling interval in minutes (never guessed from the data)
+    window_len     T_in + T_out, in snapshots (e.g. 12 + 24 = 36)
+    as_of          evaluation time (UTC); fixed by the caller so reports are reproducible
+    max_age_hours  newest observation may be at most this old at ``as_of``
     """
 
-    def check(self, loader: DataLoader) -> CheckResult:
-        details = {}
-        warnings = []
-        info = []
-        sub_scores = []
+    def __init__(self, interval_min: int | None = None, window_len: int | None = None,
+                 as_of=None, max_age_hours: float | None = None):
+        self.interval_min = interval_min
+        self.window_len = window_len
+        self.max_age_hours = max_age_hours
+        if as_of is not None:
+            as_of = pd.Timestamp(as_of)
+            as_of = as_of.tz_localize("UTC") if as_of.tzinfo is None else as_of.tz_convert("UTC")
+        self.as_of = as_of
 
-        if not loader.has_dataset:
-            return CheckResult(name="Freshness", score=0.0,
-                               warnings=["⚠️ Không có graph_dataset.pt"])
+    # ── entry point ─────────────────────────────────────────────
 
-        ds = loader.dataset
+    def check(self, loader) -> CheckResult:
+        df = getattr(loader, "canonical_df", None)
+        has_pt = bool(getattr(loader, "has_dataset", False))
+        if df is None and not has_pt:
+            return CheckResult.not_evaluated(
+                "Freshness", "no canonical CSV and no graph_dataset.pt to measure")
 
-        # Phân phối time labels (4 nhãn rời rạc)
-        tl_result = self._check_time_label_distribution(ds)
-        details["time_label_distribution"] = tl_result
-        sub_scores.append(tl_result["score"])
-
-        # Hour & day-of-week coverage (nếu dataset có tensors hour/dow)
-        hour_result = self._check_hour_dow_coverage(ds)
-        details["hour_dow_coverage"] = hour_result
-        sub_scores.append(hour_result["score"])
-
-        # Ước lượng temporal coverage từ metadata
-        tc_result = self._check_temporal_coverage(ds, loader.meta)
-        details["temporal_coverage"] = tc_result
-        sub_scores.append(tc_result["score"])
-
-        raw_ts_result = self._check_raw_timestamps(loader)
-        details["raw_timestamps"] = raw_ts_result
-        sub_scores.append(raw_ts_result["score"])
-        if raw_ts_result.get("info"):
-            info.extend(raw_ts_result["info"])
-
-        score = float(np.mean(sub_scores)) if sub_scores else 0.0
-        return CheckResult(
-            name="Freshness", score=score,
-            details=details, warnings=warnings, info=info,
-        )
-
-    def _check_time_label_distribution(self, ds: dict) -> dict:
-        """
-        Kiểm tra phân phối 4 nhãn thời gian rời rạc.
-
-        4 labels: 0=night (0h-6h), 1=rush_morning (7h-10h),
-                  2=rush_evening (16h-20h), 3=normal (còn lại)
-
-        Dùng Shannon entropy để đo tính đều của phân phối.
-        Entropy càng cao = phân phối càng đều = freshness càng tốt.
-        entropy_ratio = entropy / max_entropy (max khi 4 labels bằng nhau).
-        """
-        result = {}
-        time_labels = ds["time_labels"]
-
-        label_names = {0: "night", 1: "rush_morning",
-                       2: "rush_evening", 3: "normal"}
-        counts = {}
-        total = len(time_labels)
-
-        for label_id, label_name in label_names.items():
-            c = int((time_labels == label_id).sum())
-            counts[label_name] = {"count": c, "ratio": c / max(total, 1)}
-
-        result["label_distribution"] = counts
-        result["total_samples"] = total
-
-        # Shannon entropy
-        ratios = [v["ratio"] for v in counts.values() if v["ratio"] > 0]
-        entropy = -sum(p * np.log2(p) for p in ratios)
-        max_entropy = np.log2(len(label_names))
-        result["entropy"] = round(entropy, 4)
-        result["max_entropy"] = round(max_entropy, 4)
-        result["entropy_ratio"] = round(entropy / max_entropy, 4) if max_entropy > 0 else 0
-
-        result["score"] = result["entropy_ratio"]
-        return result
-
-    def _check_hour_dow_coverage(self, ds: dict) -> dict:
-        """
-        Kiểm tra dữ liệu bao phủ bao nhiêu giờ (0-23) và ngày (0-6).
-
-        hour_coverage = số giờ unique / 24
-        dow_coverage = số ngày unique / 7
-        """
-        result = {"warnings": [], "info": []}
-        if "hour" not in ds or "dow" not in ds:
-            result["score"] = 1.0
-            result["info"].append("⚠️ Bỏ qua đo hour/dow coverage do graph_dataset.pt không có trường 'hour' và 'dow'.")
-            return result
-
-        hours = ds["hour"].numpy()
-        dows = ds["dow"].numpy()
-
-        unique_hours = np.unique(hours)
-        result["hour_coverage"] = len(unique_hours) / 24
-        result["covered_hours"] = sorted(unique_hours.tolist())
-        result["missing_hours"] = sorted(set(range(24)) - set(unique_hours.tolist()))
-
-        unique_dows = np.unique(dows)
-        result["dow_coverage"] = len(unique_dows) / 7
-        result["covered_dows"] = sorted(unique_dows.tolist())
-
-        result["score"] = float(np.mean([
-            result["hour_coverage"], result["dow_coverage"],
-        ]))
-        return result
-
-    def _check_temporal_coverage(self, ds: dict, meta: dict | None) -> dict:
-        """
-        Ước lượng temporal coverage từ metadata.
-
-        Công thức:
-          T_total = S + T_in + T_out - 1  (tổng timesteps tái tạo được)
-          estimated_hours = T_total × 5 phút / 60
-          daily_coverage = estimated_hours / 24  (cap tại 1.0)
-
-        Với S=637, T_in=12, T_out=24 → T_total=672 → 56 giờ ≈ 2.3 ngày
-        """
-        result = {}
-
-        if meta:
-            S = meta.get("S", ds["X"].shape[0])
-            T_in = meta.get("T_in", 12)
-            T_out = meta.get("T_out", 3)
-
-            T_total = S + T_in + T_out - 1
-            result["estimated_total_timesteps"] = T_total
-
-            estimated_hours = T_total * 5 / 60
-            result["estimated_duration_hours"] = round(estimated_hours, 1)
-
-            coverage = min(estimated_hours / 24, 1.0)
-            result["daily_coverage_ratio"] = round(coverage, 4)
-            result["estimated_days"] = round(estimated_hours / 24, 1)
+        subs, warnings, info = {}, [], []
+        if df is not None:
+            subs.update(self._canonical_checks(df, warnings))
         else:
-            coverage = 0.5
+            why = ("processed tensors carry no timestamps; "
+                   "pass a canonical CSV to measure the time axis")
+            subs.update({k: sub_not_evaluated(why) for k in _TIME_AXIS_CHECKS})
+            meta = getattr(loader, "meta", None) or {}
+            if meta.get("interval_min") and meta.get("S"):
+                t_total = meta["S"] + meta.get("T_in", 0) + meta.get("T_out", 0) - 1
+                info.append(f"Declared (NOT measured) span: {t_total} steps x "
+                            f"{meta['interval_min']} min = {t_total * meta['interval_min'] / 60:.1f} h")
+        if has_pt:
+            subs["hour_dow_coverage"] = self._hour_dow(loader.dataset)
+        return CheckResult.from_subchecks("Freshness", subs, warnings=warnings, info=info)
 
-        result["score"] = coverage if meta else 0.5
-        return result
+    # ── canonical CSV ───────────────────────────────────────────
 
-    def _check_raw_timestamps(self, loader) -> dict:
-        """
-        Đo khoảng cách thời gian giữa các snapshot liên tiếp.
-        Yêu cầu có file raw tomtom_traffic.csv.
-        """
-        result = {"warnings": [], "info": []}
-        if not loader.has_raw_tomtom:
-            result["score"] = 1.0
-            result["info"].append(
-                "⚠️ Bỏ qua đo khoảng cách timestamp giữa các snapshot. "
-                "Lý do: Thiếu file dữ liệu thô tomtom_traffic.csv. "
-                "Thông tin timestamp gốc đã bị mất trong quá trình tạo tensor (chỉ còn mảng time_labels)."
-            )
-            return result
-            
-        try:
-            df = pd.read_csv(loader.tomtom_path)
-            # Giả lập logic
-            result["score"] = 0.9
-            result["info"].append("Khoảng cách giữa các snapshot đạt chuẩn (5 phút/lần).")
-        except Exception as e:
-            result["score"] = 0.0
-            result["warnings"].append(f"Lỗi đọc tomtom_traffic.csv: {e}")
-            
-        return result
+    def _canonical_checks(self, df: pd.DataFrame, warnings: list) -> dict:
+        need = {"timestamp_utc", "node_id", "observation_status"}
+        lacking = sorted(need - set(df.columns))
+        if lacking:
+            why = f"canonical CSV lacks columns: {', '.join(lacking)}"
+            return {k: sub_not_evaluated(why) for k in _TIME_AXIS_CHECKS}
 
+        ts = pd.to_datetime(df["timestamp_utc"], utc=True, errors="coerce")
+        n_bad = int(ts.isna().sum())
+        if n_bad:
+            warnings.append(f"{n_bad} rows have an unparseable timestamp_utc and were ignored")
+        df = df.assign(_ts=ts)[ts.notna()]
+        if df.empty:
+            return {k: sub_not_evaluated("no row has a valid timestamp_utc") for k in _TIME_AXIS_CHECKS}
 
+        return {
+            "coverage": self._coverage(df),
+            "continuity": self._continuity(df),
+            "cadence": self._cadence(df, warnings),
+            "age": self._age(df),
+        }
+
+    def _coverage(self, df: pd.DataFrame) -> dict:
+        st = df["observation_status"]
+        n_total = len(df)
+        counts = {
+            "n_rows": n_total,
+            "n_observed": int((st == "observed").sum()),
+            "n_road_closed": int((st == "road_closed").sum()),
+            "n_missing": int((st == "missing").sum()),
+            "n_invalid_payload": int((st == "invalid_payload").sum()),
+        }
+        denom = n_total - counts["n_road_closed"]       # road_closed has no traffic metrics by design
+        if denom <= 0:
+            return sub_not_evaluated("every row is road_closed", **counts)
+        per_node = {}
+        for node, g in df.groupby("node_id"):
+            d = len(g) - int((g["observation_status"] == "road_closed").sum())
+            per_node[str(node)] = (round(int((g["observation_status"] == "observed").sum()) / d, 4)
+                                   if d > 0 else None)
+        return sub_measured(counts["n_observed"] / denom,
+                            denominator="rows excluding road_closed", per_node=per_node, **counts)
+
+    def _continuity(self, df: pd.DataFrame) -> dict:
+        interval = self.interval_min
+        if interval is None:
+            return sub_not_evaluated("interval_min not declared; cannot build the expected time grid")
+        observed = df[df["observation_status"] == "observed"]
+        # nodes that never produce traffic metrics (always road_closed) cannot be required
+        required = sorted(observed["node_id"].unique())
+        if not required:
+            return sub_not_evaluated("no observed row at all")
+        per_ts = (observed[observed["node_id"].isin(required)]
+                  .groupby("_ts")["node_id"].nunique())
+        complete_ts = per_ts[per_ts == len(required)].index
+        grid = pd.date_range(df["_ts"].min(), df["_ts"].max(), freq=f"{interval}min")
+        flags = np.asarray(grid.isin(complete_ts), dtype=bool)
+        runs = _run_lengths(flags)
+        extra = {
+            "interval_min": interval, "required_nodes": required,
+            "n_snapshots": len(flags), "n_complete_snapshots": int(flags.sum()),
+            "n_runs": len(runs), "longest_run": max(runs, default=0),
+        }
+        w = self.window_len
+        if w is None:
+            return sub_not_evaluated("window_len (T_in + T_out) not provided", **extra)
+        n_windows = len(flags) - w + 1
+        if n_windows <= 0:
+            return sub_not_evaluated(f"timeline has fewer than window_len={w} snapshots", **extra)
+        c = np.concatenate(([0], np.cumsum(flags)))
+        good = int(((c[w:] - c[:-w]) == w).sum())
+        return sub_measured(good / n_windows, window_len=w, n_windows=n_windows,
+                            n_complete_windows=good, **extra)
+
+    def _cadence(self, df: pd.DataFrame, warnings: list) -> dict:
+        uniq = df["_ts"].drop_duplicates().sort_values()
+        steps = uniq.diff().dropna().dt.total_seconds() / 60
+        n_dup = int(df.duplicated(["_ts", "node_id"]).sum())
+        if n_dup:
+            warnings.append(f"{n_dup} duplicate (timestamp_utc, node_id) keys")
+        extra = {"n_unique_timestamps": len(uniq),
+                 "modal_step_min": float(steps.mode().iloc[0]) if len(steps) else None,
+                 "n_duplicate_keys": n_dup}
+        interval = self.interval_min
+        if interval is None:
+            return sub_not_evaluated(
+                "interval_min not declared (inferring it from the same data would be circular)", **extra)
+        secs = ((uniq - _EPOCH) // pd.Timedelta(seconds=1)).to_numpy()
+        aligned = (secs % (interval * 60)) == 0
+        return sub_measured(float(aligned.mean()), interval_min=interval,
+                            n_misaligned=int((~aligned).sum()), **extra)
+
+    def _age(self, df: pd.DataFrame) -> dict:
+        if self.as_of is None or self.max_age_hours is None:
+            return sub_not_evaluated("as_of and max_age_hours not configured")
+        obs = df[df["observation_status"] == "observed"]
+        if obs.empty:
+            return sub_not_evaluated("no observed row at all")
+        newest = obs["_ts"].max()
+        age_h = (self.as_of - newest).total_seconds() / 3600
+        if age_h < 0:
+            return sub_not_evaluated(f"as_of is earlier than the newest observation ({newest.isoformat()})")
+        return sub_measured(1.0 if age_h <= self.max_age_hours else 0.0, age_hours=round(age_h, 2),
+                            max_age_hours=self.max_age_hours, newest_observation=newest.isoformat())
+
+    # ── processed .pt ───────────────────────────────────────────
+
+    def _hour_dow(self, ds: dict) -> dict:
+        if "hour" not in ds or "dow" not in ds:
+            return sub_not_evaluated("graph_dataset.pt has no 'hour'/'dow' tensors")
+        hours = set(int(h) for h in np.unique(to_numpy(ds["hour"])))
+        dows = set(int(d) for d in np.unique(to_numpy(ds["dow"])))
+        return sub_measured((len(hours) / 24 + len(dows) / 7) / 2,
+                            hour_coverage=len(hours) / 24, dow_coverage=len(dows) / 7,
+                            missing_hours=sorted(set(range(24)) - hours))
