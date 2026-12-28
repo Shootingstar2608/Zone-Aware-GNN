@@ -1,0 +1,251 @@
+{
+  "overall_score": 0.861675,
+  "evaluation_coverage": {
+    "measured": 4,
+    "total": 5
+  },
+  "notes": [],
+  "results": {
+    "completeness": {
+      "name": "Completeness",
+      "status": "measured",
+      "score": 1.0,
+      "reason": "",
+      "n_evaluated": 1,
+      "n_total": 1,
+      "details": {
+        "canonical_fields": {
+          "status": "measured",
+          "score": 1.0,
+          "n_observed_rows": 2666,
+          "null_counts": {
+            "current_speed_kmh": 0,
+            "free_flow_speed_kmh": 0,
+            "current_travel_time_s": 0,
+            "free_flow_travel_time_s": 0,
+            "congestion_ratio": 0,
+            "confidence": 0
+          },
+          "absent_fields": []
+        }
+      },
+      "warnings": [],
+      "info": []
+    },
+    "validity": {
+      "name": "Validity",
+      "status": "measured",
+      "score": 1.0,
+      "reason": "",
+      "n_evaluated": 1,
+      "n_total": 1,
+      "details": {
+        "canonical_ranges": {
+          "status": "measured",
+          "score": 1.0,
+          "n_observed_rows": 2666,
+          "fields": {
+            "current_speed_kmh": {
+              "range": [
+                0.0,
+                150.0
+              ],
+              "n_nonfinite": 0,
+              "below_min": 0,
+              "above_max": 0
+            },
+            "free_flow_speed_kmh": {
+              "range": [
+                0.0,
+                150.0
+              ],
+              "n_nonfinite": 0,
+              "below_min": 0,
+              "above_max": 0
+            },
+            "current_travel_time_s": {
+              "range": [
+                0.0,
+                10800.0
+              ],
+              "n_nonfinite": 0,
+              "below_min": 0,
+              "above_max": 0
+            },
+            "free_flow_travel_time_s": {
+              "range": [
+                0.0,
+                10800.0
+              ],
+              "n_nonfinite": 0,
+              "below_min": 0,
+              "above_max": 0
+            },
+            "confidence": {
+              "range": [
+                0.0,
+                1.0
+              ],
+              "n_nonfinite": 0,
+              "below_min": 0,
+              "above_max": 0
+            }
+          }
+        }
+      },
+      "warnings": [],
+      "info": []
+    },
+    "consistency": {
+      "name": "Consistency",
+      "status": "not_evaluated",
+      "score": null,
+      "reason": "no graph_dataset.pt and cross-source check not possible: second raw file is synthetic (data_source=synthetic): comparing it with OSRM is not an independent source check",
+      "n_evaluated": null,
+      "n_total": null,
+      "details": {
+        "cross_source": {
+          "status": "not_evaluated",
+          "score": null,
+          "reason": "second raw file is synthetic (data_source=synthetic): comparing it with OSRM is not an independent source check",
+          "synthetic_length_agreement": 0.8824,
+          "n_osrm_pairs": 272,
+          "n_other_pairs": 272,
+          "n_joined_pairs": 272,
+          "distance_rel_tol": 0.25,
+          "median_rel_diff": 0.0719
+        }
+      },
+      "warnings": [],
+      "info": []
+    },
+    "freshness": {
+      "name": "Freshness",
+      "status": "measured",
+      "score": 0.46690000000000004,
+      "reason": "",
+      "n_evaluated": 3,
+      "n_total": 4,
+      "details": {
+        "coverage": {
+          "status": "measured",
+          "score": 0.3981,
+          "denominator": "rows excluding road_closed",
+          "per_node": {
+            "ben_thanh_market": 0.4188,
+            "binh_thanh": 0.4188,
+            "district_1": 0.4213,
+            "district_3": 0.4213,
+            "district_5": 0.4213,
+            "eastern_bus_station": 0.4213,
+            "hang_xanh": 0.4213,
+            "high_tech_park": 0.4213,
+            "landmark_81": 0.4213,
+            "linh_trung": 0.4213,
+            "pham_van_dong": 0.4213,
+            "saigon_bridge": 0.033,
+            "suoi_tien": 0.4213,
+            "tan_son_nhat_airport": 0.4213,
+            "thu_duc": 0.4213,
+            "thu_thiem_tunnel": 0.4198,
+            "vnu_hcm": 0.4213
+          },
+          "n_rows": 6698,
+          "n_observed": 2666,
+          "n_road_closed": 1,
+          "n_missing": 3878,
+          "n_invalid_payload": 153
+        },
+        "continuity": {
+          "status": "measured",
+          "score": 0.0026,
+          "window_len": 9,
+          "n_windows": 386,
+          "n_complete_windows": 1,
+          "interval_min": 60,
+          "required_nodes": [
+            "ben_thanh_market",
+            "binh_thanh",
+            "district_1",
+            "district_3",
+            "district_5",
+            "eastern_bus_station",
+            "hang_xanh",
+            "high_tech_park",
+            "landmark_81",
+            "linh_trung",
+            "pham_van_dong",
+            "saigon_bridge",
+            "suoi_tien",
+            "tan_son_nhat_airport",
+            "thu_duc",
+            "thu_thiem_tunnel",
+            "vnu_hcm"
+          ],
+          "n_snapshots": 394,
+          "n_complete_snapshots": 13,
+          "n_runs": 2,
+          "longest_run": 9
+        },
+        "cadence": {
+          "status": "measured",
+          "score": 1.0,
+          "interval_min": 60,
+          "n_misaligned": 0,
+          "n_unique_timestamps": 394,
+          "modal_step_min": 60.0,
+          "n_duplicate_keys": 0
+        },
+        "age": {
+          "status": "not_evaluated",
+          "score": null,
+          "reason": "as_of and max_age_hours not configured"
+        }
+      },
+      "warnings": [],
+      "info": []
+    },
+    "source_reliability": {
+      "name": "Source Reliability",
+      "status": "measured",
+      "score": 0.9798,
+      "reason": "",
+      "n_evaluated": 3,
+      "n_total": 3,
+      "details": {
+        "confidence": {
+          "status": "measured",
+          "score": 1.0,
+          "min_confidence": 0.5,
+          "n_rows": 2666,
+          "mean": 0.9836,
+          "min": 0.5,
+          "p05": 0.9524
+        },
+        "retrieval_errors": {
+          "status": "measured",
+          "score": 0.9394,
+          "n_attempts": 2839,
+          "n_failed": 172,
+          "failures_by_reason": {
+            "api_timeout": 1,
+            "api_http_error": 0,
+            "network_error": 18,
+            "invalid_payload": 153
+          },
+          "n_not_collected": 3859
+        },
+        "persistent_closure": {
+          "status": "measured",
+          "score": 1.0,
+          "n_nodes": 17,
+          "persistent_closure_nodes": [],
+          "persistent_closure_share": 0.95
+        }
+      },
+      "warnings": [],
+      "info": []
+    }
+  },
+  "timestamp": "2026-12-19T09:33:33.674229"
+}

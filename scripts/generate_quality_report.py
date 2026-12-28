@@ -57,6 +57,8 @@ def main():
     )
     parser.add_argument("--canonical-csv", default=None,
                         help="HCM-Real canonical CSV (real timestamps + observation_status)")
+    parser.add_argument("--include-pt", action="store_true",
+                        help="Explicitly mix legacy tensor checks with canonical checks (not a single-dataset score)")
     parser.add_argument("--interval-min", type=int, default=None,
                         help="Declared sampling interval in minutes (e.g. 60 for HCM-Real)")
     parser.add_argument("--window-len", type=int, default=None,
@@ -93,7 +95,9 @@ def main():
 
     assessor = DataQualityAssessor(
         project_root=project_root, canonical_csv=args.canonical_csv,
-        freshness_kwargs={"interval_min": args.interval_min, "window_len": args.window_len},
+        freshness_kwargs={"interval_min": args.interval_min,
+                          "window_len": args.window_len if args.window_len is not None else (9 if args.canonical_csv else None)},
+        include_pt=args.include_pt,
     )
     report_data = assessor.run_all()
 

@@ -162,7 +162,8 @@ class DataLoader:
       - zone_labels.csv  : file zone labels gốc để đối chiếu với tensor Z
     """
 
-    def __init__(self, project_root: str = ".", canonical_csv: str | None = None):
+    def __init__(self, project_root: str = ".", canonical_csv: str | None = None,
+                 include_pt: bool = False):
         self.root = project_root
         self.processed_dir = os.path.join(project_root, "data", "processed")
         self.raw_dir = os.path.join(project_root, "data", "raw")
@@ -181,6 +182,7 @@ class DataLoader:
 
         # Optional HCM-Real canonical CSV (real timestamps + observation_status)
         self.canonical_csv = canonical_csv
+        self.include_pt = include_pt or canonical_csv is None
         self._canonical_df = None
 
     # ── Kiểm tra file tồn tại ──
@@ -188,12 +190,12 @@ class DataLoader:
     @property
     def has_dataset(self) -> bool:
         """graph_dataset.pt có tồn tại không?"""
-        return os.path.exists(self.dataset_path)
+        return self.include_pt and os.path.exists(self.dataset_path)
 
     @property
     def has_meta(self) -> bool:
         """meta.json có tồn tại không?"""
-        return os.path.exists(self.meta_path)
+        return self.include_pt and os.path.exists(self.meta_path)
 
     @property
     def has_raw_osrm(self) -> bool:

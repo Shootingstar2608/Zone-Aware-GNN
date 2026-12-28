@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "protocols": 130,
+  "checks": [
+    "scenario numeric-array hashes",
+    "exact split indices",
+    "mask hash",
+    "train-only scaler",
+    "support denominators"
+  ],
+  "scope": "regenerated from saved Series; no neural model retraining or network calls"
+}

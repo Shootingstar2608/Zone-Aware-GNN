@@ -56,6 +56,11 @@ jobs:
       - name: Cai dependency (torch ban CPU)
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pandas scipy
+          pip install numpy pandas scipy pytest
           pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python scripts/quick_test.py
+      - name: DACN release invariants and offline sample
+        run: |
+          python -m pytest tests/test_dacn_release.py tests/test_dacn_submission.py -q
+          OPENBLAS_NUM_THREADS=1 python scripts/reproduce_dacn_sample.py
+          python scripts/demo_dacn_node.py

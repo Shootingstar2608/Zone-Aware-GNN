@@ -1,0 +1,40 @@
+{
+  "contract": "dacn-series-v1",
+  "dataset": "hcm_sim_v2",
+  "source_type": "synthetic",
+  "interval_min": 15,
+  "target": "congestion_ratio",
+  "target_definition": "mean outgoing travel time / mean outgoing free-flow time; 1 means free-flow",
+  "aggregation_note": "New release aggregation; do not directly reuse legacy mean-of-ratios results",
+  "source_hashes": {
+    "/home/peter/Zone-Aware_GNN/data/generated/hcm_sim_v2/hcm_sim_traffic.csv": "412de874a112651a5cac90df55b3b91f3f1929bca9ac19ce779b304c3b997bb6",
+    "/home/peter/Zone-Aware_GNN/data/processed/hcm_sim_v2/graph_dataset.pt": "78a3d66317fa13cdea99af1ca4ccb25e38a237efdc066495e97c2449bf7be5fd"
+  },
+  "sample_note": "First 400 synthetic snapshots, offline interface demo only; not main results",
+  "nodes": [
+    "Ben Thanh Market",
+    "Binh Thanh",
+    "District 1",
+    "District 3",
+    "District 5",
+    "Eastern Bus Station",
+    "Hang Xanh",
+    "High Tech Park",
+    "Landmark 81",
+    "Linh Trung",
+    "Pham Van Dong",
+    "Saigon Bridge",
+    "Suoi Tien",
+    "Tan Son Nhat Airport",
+    "Thu Duc",
+    "Thu Thiem Tunnel",
+    "VNU HCM"
+  ],
+  "features": [
+    "congestion_ratio",
+    "traffic_delay_s",
+    "travel_time_s",
+    "ff_ratio"
+  ],
+  "array_sha256": "52afc18bd3c35508089b83da5ee67a4d4a4816fb1f47352d17823d2a76c3cc0f"
+}

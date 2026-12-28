@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DACN Series sidecar v1",
+  "type": "object",
+  "required": ["contract", "dataset", "source_type", "nodes", "features", "interval_min", "target", "source_hashes", "array_sha256"],
+  "properties": {
+    "contract": {"const": "dacn-series-v1"},
+    "dataset": {"type": "string"},
+    "source_type": {"enum": ["synthetic", "observed_with_historical_input_imputation"]},
+    "nodes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "features": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "interval_min": {"type": "integer", "minimum": 1},
+    "target": {"type": "string"},
+    "source_hashes": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+    "array_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

@@ -26,6 +26,15 @@ def load_frozen_splits(protocol_path: str | Path, dataset_path: str | Path, meta
     if not all(isinstance(x, list) and x for x in (train, val, test)):
         raise ValueError("Frozen protocol has incomplete train/validation/test splits")
     gap = int(artifact["purge_gap"])
-    if min(val) - max(train) < gap or min(test) - max(val) < gap:
+    width = int(artifact["T_in"]) + int(artifact["T_out"])
+    meta = json.loads(Path(meta_path).read_text(encoding="utf-8"))
+    if width < 2 or gap < width - 1:
+        raise ValueError("Frozen protocol purge gap is smaller than window width - 1")
+    for indices in (train, val, test):
+        if any(type(i) is not int or i < 0 or i >= int(meta["S"]) for i in indices):
+            raise ValueError("Frozen protocol contains invalid window indices")
+        if indices != sorted(set(indices)):
+            raise ValueError("Frozen protocol indices must be unique and sorted")
+    if min(val) - max(train) <= gap or min(test) - max(val) <= gap:
         raise ValueError("Frozen protocol violates its purge gap")
     return train, val, test

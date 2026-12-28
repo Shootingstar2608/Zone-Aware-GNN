@@ -1,0 +1,114 @@
+{
+  "equivalence": "X/Y/mask/scaler exactly equal on frozen HCM-Sim input",
+  "scope": "optional consumer only; completed model experiments retain original implementation",
+  "runs": [
+    {
+      "implementation": "original",
+      "factor": 1,
+      "seconds": 0.016424683002696838,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": true,
+      "windows": 2653,
+      "repeat": 0
+    },
+    {
+      "implementation": "original",
+      "factor": 1,
+      "seconds": 0.020062234994838946,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": true,
+      "windows": 2653,
+      "repeat": 1
+    },
+    {
+      "implementation": "original",
+      "factor": 1,
+      "seconds": 0.01681895500223618,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": true,
+      "windows": 2653,
+      "repeat": 2
+    },
+    {
+      "implementation": "optimized",
+      "factor": 1,
+      "seconds": 0.008101488005195279,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 2653,
+      "repeat": 0
+    },
+    {
+      "implementation": "optimized",
+      "factor": 1,
+      "seconds": 0.007731983001576737,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 2653,
+      "repeat": 1
+    },
+    {
+      "implementation": "optimized",
+      "factor": 1,
+      "seconds": 0.006872590005514212,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 2653,
+      "repeat": 2
+    },
+    {
+      "implementation": "original",
+      "factor": 4,
+      "seconds": 0.10755629200139083,
+      "peak_process_rss_mib": 165.171875,
+      "X_owns_window_storage": true,
+      "windows": 10717,
+      "repeat": 0
+    },
+    {
+      "implementation": "original",
+      "factor": 4,
+      "seconds": 0.12726835099601885,
+      "peak_process_rss_mib": 164.76953125,
+      "X_owns_window_storage": true,
+      "windows": 10717,
+      "repeat": 1
+    },
+    {
+      "implementation": "original",
+      "factor": 4,
+      "seconds": 0.07427603600081056,
+      "peak_process_rss_mib": 165.05859375,
+      "X_owns_window_storage": true,
+      "windows": 10717,
+      "repeat": 2
+    },
+    {
+      "implementation": "optimized",
+      "factor": 4,
+      "seconds": 0.032000563995097764,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 10717,
+      "repeat": 0
+    },
+    {
+      "implementation": "optimized",
+      "factor": 4,
+      "seconds": 0.027162801001395565,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 10717,
+      "repeat": 1
+    },
+    {
+      "implementation": "optimized",
+      "factor": 4,
+      "seconds": 0.031750924994412344,
+      "peak_process_rss_mib": 137.07421875,
+      "X_owns_window_storage": false,
+      "windows": 10717,
+      "repeat": 2
+    }
+  ]
+}

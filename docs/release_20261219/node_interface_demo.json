@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "node_id": "Ben Thanh Market",
+  "nodes": 17,
+  "source_type": "synthetic",
+  "rows": 400,
+  "observed_targets": 400,
+  "imputed_inputs": 0,
+  "input_available": 400,
+  "all_unobserved_targets_nan": true,
+  "load_seconds": 0.0032469580000906717,
+  "node_read_median_seconds": 2.750950079644099e-05,
+  "node_read_p95_seconds": 3.888160017595509e-05,
+  "timing_scope": "local file load plus in-process Node data access; no network/API latency"
+}

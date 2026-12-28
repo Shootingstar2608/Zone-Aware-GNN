@@ -55,8 +55,8 @@ class DataQualityAssessor:
     """
 
     def __init__(self, project_root: str = ".", canonical_csv: str | None = None,
-                 freshness_kwargs: dict | None = None):
-        self.loader = DataLoader(project_root, canonical_csv=canonical_csv)
+                 freshness_kwargs: dict | None = None, include_pt: bool = False):
+        self.loader = DataLoader(project_root, canonical_csv=canonical_csv, include_pt=include_pt)
         self.checkers = {
             "completeness": CompletenessChecker(),
             "validity": ValidityChecker(),

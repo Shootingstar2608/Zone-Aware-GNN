@@ -1,0 +1,2 @@
+source_name,total,observed,imputed,unfilled,observed_coverage,reference_availability,provider_confidence_mean,road_closed
+tomtom,6698,2666,3244,788,0.3980292624664079,0.8823529411764706,0.9836193473368343,1

@@ -1,0 +1,57 @@
+% !TeX program = xelatex
+% Biên dịch từ thư mục này: xelatex main.tex (chạy hai lần).
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[unicode,hidelinks]{hyperref}
+\onehalfspacing
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=*}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\hypersetup{
+  pdftitle={Chương 1 và Chương 5 — Báo cáo Đồ án chuyên ngành},
+  pdfauthor={Đỗ Hồng Phúc},
+  pdfsubject={Nền tảng dữ liệu giao thông đa nguồn và benchmark Non-IID}
+}
+\begin{document}
+\begin{titlepage}
+\centering
+{\Large BÁO CÁO ĐỒ ÁN CHUYÊN NGÀNH\par}
+\vspace{1.8cm}
+{\LARGE\bfseries XÂY DỰNG NỀN TẢNG DỮ LIỆU GIAO THÔNG ĐA NGUỒN VÀ BỘ CHUẨN ĐÁNH GIÁ NON-IID CHO KIẾN TRÚC NODE-AGENT\par}
+\vspace{1.5cm}
+{\Large Phần phụ trách: Chương 1 và Chương 5\par}
+\vspace{0.7cm}
+{\large Người viết: Đỗ Hồng Phúc\par}
+\vfill
+\begin{minipage}{0.92\textwidth}
+\small
+Nội dung dựa trên hồ sơ và kết quả thực nghiệm của bản bàn giao ngày 19/12/2026. Đây là hai chương được soạn để ghép vào báo cáo nhóm; Chương 2, 3 và 4 do các thành viên khác phụ trách. Định dạng trang trong file này cần được điều chỉnh theo mẫu chính thức của khoa khi hợp nhất.
+\end{minipage}
+\vspace{1cm}
+\par Tháng 12 năm 2026
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{chuong_1_mo_dau}
+% Chương 2–4 sẽ nằm ở đây khi ghép báo cáo đầy đủ.
+\setcounter{chapter}{4}
+\input{chuong_5_ket_luan}
+\input{tai_lieu_tham_khao}
+\end{document}

@@ -124,8 +124,9 @@ def assert_no_leakage(train_idx, test_idx, gap: int) -> None:
     left = np.where(pos > 0, tr[np.clip(pos - 1, 0, None)], -(10 ** 9))
     right = np.where(pos < tr.size, tr[np.clip(pos, None, tr.size - 1)], 10 ** 9)
     dmin = int(np.minimum(np.abs(te - left), np.abs(te - right)).min())
-    if dmin < gap:
-        raise ValueError(f"ro ri thoi gian: khoang cach nho nhat {dmin} < gap yeu cau {gap}")
+    # gap counts discarded window starts; retained starts must differ by gap+1.
+    if dmin <= gap:
+        raise ValueError(f"ro ri thoi gian: khoang cach nho nhat {dmin} <= purge gap {gap}")
 
 
 def mask_hash(mask: np.ndarray) -> str:

@@ -1,0 +1,95 @@
+{
+  "seeds": [
+    42
+  ],
+  "epochs": 2,
+  "patience": 5,
+  "batch_size": 128,
+  "threads": 2,
+  "datasets": [
+    {
+      "name": "hcm_sim_v2",
+      "kind": "synthetic",
+      "csv": "data/generated/hcm_sim_v2/hcm_sim_traffic.csv",
+      "graph": "data/processed/hcm_sim_v2/graph_dataset.pt",
+      "t_in": 12,
+      "t_out": 24,
+      "models": [
+        "mean_by_node",
+        "persistence",
+        "ridge",
+        "gru",
+        "gcn_gru"
+      ],
+      "scenarios": [
+        {
+          "name": "iid",
+          "levels": [
+            0
+          ]
+        },
+        {
+          "name": "quantity_skew",
+          "levels": [
+            0.5,
+            0.9
+          ]
+        },
+        {
+          "name": "feature_skew",
+          "levels": [
+            0.25,
+            0.75
+          ]
+        },
+        {
+          "name": "temporal_shift",
+          "levels": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "name": "concept_drift",
+          "levels": [
+            0.25,
+            0.75
+          ]
+        },
+        {
+          "name": "input_masking",
+          "levels": [
+            0.2,
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hcm_real_reference",
+      "kind": "reference",
+      "csv": "data/reference/hcm_real_historical_imputation_20261216/historical_reference.csv",
+      "static": "data/processed/hcm_real_tomtom_v2/static_nodes.csv",
+      "t_in": 6,
+      "t_out": 3,
+      "models": [
+        "mean_by_node",
+        "persistence",
+        "ridge",
+        "gru"
+      ],
+      "reference_modes": [
+        false,
+        true
+      ],
+      "scenarios": [
+        {
+          "name": "iid",
+          "levels": [
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}
