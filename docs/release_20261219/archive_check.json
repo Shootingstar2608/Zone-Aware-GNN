@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "release_tests": "25 passed",
+  "sample_reproduction": "passed",
+  "node_interface_demo": "passed",
+  "proposal_matrix_rebuild": "11 requirements passed",
+  "environment": "same installed dependencies; no network or API key needed",
+  "scope": "extracted public artifact, synthetic demo and requirement evidence; private observed CSV not included"
+}

@@ -275,6 +275,92 @@ def test_eval_protocol_end_to_end():
     assert math.isfinite(m["WAPE"])
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# 6. VALIDITY MASKED METRICS & NORMALIZERS (LOI 2 & 3)
+# ══════════════════════════════════════════════════════════════════════════════
+def test_compute_metrics_respects_valid_mask_and_ignores_masked_nan():
+    """Target invalid (kể cả NaN/sentinel) bị loại trước khi tính MAE/RMSE/MAPE/WAPE và per-horizon."""
+    pred = torch.tensor([[[1.0, 2.0], [10.0, 20.0]]], dtype=torch.float32)
+    true = torch.tensor([[[3.0, 4.0], [float("nan"), -999.0]]], dtype=torch.float32)
+    valid = torch.tensor([[[True, True], [False, False]]])
+
+    m = compute_metrics(pred, true, valid_mask=valid, mape_eps=0.05)
+    assert m["valid_targets"] == 2
+    assert abs(m["MAE"] - 2.0) < 1e-6
+    assert abs(m["RMSE"] - 2.0) < 1e-6
+    assert abs(m["MAE_1"] - 2.0) < 1e-6
+    assert abs(m["MAE_2"] - 2.0) < 1e-6
+    expected_mape = ((2.0 / 3.0) + (2.0 / 4.0)) / 2.0 * 100.0
+    assert abs(m["MAPE"] - expected_mape) < 1e-4
+    expected_wape = (2.0 + 2.0) / (3.0 + 4.0) * 100.0
+    assert abs(m["WAPE"] - expected_wape) < 1e-4
+
+
+def test_compute_metrics_empty_valid_mask_raises_or_reports_unscored():
+    """Mask rỗng phải raise rõ mặc định, hoặc trả status không chấm khi allow_empty=True."""
+    pred = torch.tensor([[[1.0, 2.0]]], dtype=torch.float32)
+    true = torch.tensor([[[float("nan"), float("nan")]]], dtype=torch.float32)
+    valid = torch.zeros_like(true, dtype=torch.bool)
+
+    try:
+        compute_metrics(pred, true, valid_mask=valid)
+        raise AssertionError("Expected ValueError for empty valid_mask")
+    except ValueError:
+        pass
+
+    empty_res = compute_metrics(pred, true, valid_mask=valid, allow_empty=True)
+    assert empty_res["valid_targets"] == 0
+    assert empty_res["status"] == "no_valid_targets"
+    assert math.isnan(empty_res["MAE"])
+
+
+def test_compute_metrics_valid_nan_raises():
+    """NaN tại phần tử được đánh dấu valid_mask=True phải bị từ chối."""
+    pred = torch.tensor([[[1.0, 2.0]]], dtype=torch.float32)
+    true = torch.tensor([[[1.0, float("nan")]]], dtype=torch.float32)
+    valid = torch.tensor([[[True, True]]])
+    try:
+        compute_metrics(pred, true, valid_mask=valid)
+        raise AssertionError("Expected ValueError when valid element is NaN")
+    except ValueError:
+        pass
+
+
+def test_zone_stratified_metrics_respects_valid_mask():
+    """Zone MAE chỉ tính trên phần tử valid trong từng zone."""
+    pred = torch.tensor([[[1.0, 2.0], [5.0, 6.0]]], dtype=torch.float32)
+    true = torch.tensor([[[3.0, float("nan")], [7.0, 10.0]]], dtype=torch.float32)
+    valid = torch.tensor([[[True, False], [True, True]]])
+    Z = torch.tensor([[1.0, 0.0], [0.0, 1.0]], dtype=torch.float32)
+
+    zm = compute_zone_stratified_metrics(pred, true, Z, ["A", "B"], valid_mask=valid)
+    assert abs(zm["MAE_A"] - 2.0) < 1e-6
+    assert abs(zm["MAE_B"] - 3.0) < 1e-6
+
+
+def test_fit_normalizers_ignores_hidden_or_nan_train_elements():
+    """fit_normalizers không fit trên phần tử bị mask hoặc NaN ở tập train."""
+    X = torch.tensor([
+        [[[2.0], [2.0]], [[10000.0], [float("nan")]]],
+        [[[4.0], [4.0]], [[20000.0], [30000.0]]],
+    ], dtype=torch.float32)
+    Y = torch.tensor([
+        [[10.0, 10.0], [float("nan"), 1e6]],
+        [[20.0, 20.0], [1e6, float("nan")]],
+    ], dtype=torch.float32)
+    x_valid = torch.tensor([
+        [[[True], [True]], [[False], [False]]],
+        [[[True], [True]], [[False], [False]]],
+    ])
+    y_valid = torch.tensor([
+        [[True, True], [False, False]],
+        [[True, True], [False, False]],
+    ])
+    x_norm, y_norm, _, _ = fit_normalizers(X, Y, [0, 1], x_valid=x_valid, y_valid=y_valid)
+    assert abs(x_norm.mean.item() - 3.0) < 1e-5
+    assert torch.allclose(y_norm.mean, torch.tensor([15.0, 15.0]))
+
+
 # ── Runner không cần pytest ───────────────────────────────────────────
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items())

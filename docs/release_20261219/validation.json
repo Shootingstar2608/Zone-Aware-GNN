@@ -1,0 +1,43 @@
+{
+  "pytest": {
+    "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q",
+    "passed": 215,
+    "seconds": 19.4
+  },
+  "numpy_window_equivalence": {
+    "passed": true,
+    "cases": [
+      "frozen HCM-Sim X/Y/mask/scaler",
+      "missing input",
+      "historical input imputation",
+      "input-only masking"
+    ]
+  },
+  "resume": {
+    "tested": true,
+    "checks": [
+      "numerical source hashes",
+      "configuration",
+      "Python/torch runtime",
+      "protocol",
+      "result identity",
+      "target support"
+    ]
+  },
+  "static_sources": {
+    "osrm": "272 OD pairs retrieved and joined to 17 checked registry identities",
+    "osm": "not_evaluated: primary 502 and fallback non-JSON response"
+  },
+  "limitations": [
+    "same-environment clean checkout check; no fresh dependency install",
+    "HCM-Real validation support remains small",
+    "source data redistribution permission not established"
+  ],
+  "completed_experiments": 740,
+  "delivery_archive_check": {
+    "status": "passed",
+    "release_tests": 25,
+    "sample_reproduction": "passed",
+    "baseline_cli": "passed"
+  }
+}

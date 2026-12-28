@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "node_count": 17,
+  "directed_od_pairs": 272,
+  "identity_join": "node_id plus endpoint OpenLR plus registry hash",
+  "graph_definition": "row-normalized exp(-OSRM duration / median off-diagonal duration), self-loop=1 before normalization",
+  "graph_scope": "OD routing reference, not observed road-segment adjacency; not used in completed forecasting runs",
+  "osm_zone_status": "not_evaluated: no OSM zone table supplied",
+  "series_sha256": "83a88fc73030fa19644140255043a237342a5064e75184db4d1dcbee5e2ef869",
+  "osrm_retrieved_at_utc": [
+    "2026-12-19T02:42:58.662869+00:00"
+  ],
+  "source_hashes": {
+    "/home/peter/Zone-Aware_GNN/data/processed/hcm_real_tomtom_v2/static_nodes.csv": "7441e2facfa4dc87532b7160ed5e8e748df8ec137f4103efc462339c80c28078",
+    "/home/peter/Zone-Aware_GNN/data/processed/hcm_real_tomtom_v2/static_20261219/osrm_od_reference.csv": "a40b089cb1acbfc3aaae1ac37b5c963e9bbe12e9db0e06ec9843770eea088245",
+    "/home/peter/Zone-Aware_GNN/data/release_private/dacn_20261219/hcm_real_reference/dataset/series.npz": "83a88fc73030fa19644140255043a237342a5064e75184db4d1dcbee5e2ef869"
+  },
+  "output_hashes": {
+    "nodes.csv": "76b584902ce21023fdfc1af168fe067aaa4a482ef20df197c820e3b17cf3c7c8",
+    "routing_graph.npz": "09850dbad990dd7da78c317d5764bd8b602f4c064435e524da941fdb95904434"
+  }
+}

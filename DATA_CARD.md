@@ -1,5 +1,7 @@
 # Data Card — Zone-Aware GNN Traffic Benchmark
 
+**Tài liệu lịch sử.** Data Cards hiện hành: [release 19/12/2026](docs/release_20261219/DATA_CARDS.md). Bảng nguồn/metric bên dưới không thay thế provenance của từng dataset.
+
 **Phiên bản:** 1.0
 **Người soạn:** [Người 4 — Evaluation / Docs]
 **Ngày cập nhật:** [điền ngày cập nhật lần cuối]
@@ -70,7 +72,7 @@ thay cho mô tả chung chung "congestion/delay/speed/free-flow" trước đây:
 
 | Feature | Nguồn tính | Ý nghĩa |
 |---|---|---|
-| `congestion_ratio` | TomTom | Mức tắc nghẽn tương đối (0 = thông thoáng) |
+| `congestion_ratio` | TomTom | Tỷ số travel/free-flow (1 = free-flow); xem Data Cards release để biết phép tổng hợp |
 | `traffic_delay_s` | TomTom | Độ trễ do tắc nghẽn, đơn vị giây |
 | `travel_time_s` | TomTom | Thời gian di chuyển thực tế quan sát, đơn vị giây |
 | `ff_ratio` | TomTom ÷ OSRM | Tỷ lệ `travel_time_s` (TomTom, thực tế) trên thời gian free-flow lý thuyết (OSRM) — đây chính là điểm **kết hợp trực tiếp 2 nguồn** OSRM + TomTom thành 1 feature duy nhất |

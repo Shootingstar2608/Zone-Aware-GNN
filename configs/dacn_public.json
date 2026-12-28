@@ -1,0 +1,79 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "epochs": 30,
+  "patience": 5,
+  "batch_size": 128,
+  "threads": 2,
+  "datasets": [
+    {
+      "name": "hcm_sim_v2",
+      "kind": "synthetic",
+      "csv": "data/generated/hcm_sim_v2/hcm_sim_traffic.csv",
+      "graph": "data/processed/hcm_sim_v2/graph_dataset.pt",
+      "t_in": 12,
+      "t_out": 24,
+      "models": [
+        "mean_by_node",
+        "persistence",
+        "ridge",
+        "gru",
+        "gcn_gru",
+        "lstm"
+      ],
+      "scenarios": [
+        {
+          "name": "iid",
+          "levels": [
+            0
+          ]
+        },
+        {
+          "name": "quantity_skew",
+          "levels": [
+            0.5,
+            0.9
+          ]
+        },
+        {
+          "name": "feature_skew",
+          "levels": [
+            0.25,
+            0.75
+          ]
+        },
+        {
+          "name": "temporal_shift",
+          "levels": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "name": "concept_drift",
+          "levels": [
+            0.25,
+            0.75
+          ]
+        },
+        {
+          "name": "input_masking",
+          "levels": [
+            0.2,
+            0.5
+          ]
+        }
+      ]
+    }
+  ]
+}

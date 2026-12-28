@@ -1,0 +1,136 @@
+{
+  "config": {
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "epochs": 30,
+    "patience": 5,
+    "batch_size": 128,
+    "threads": 2,
+    "datasets": [
+      {
+        "name": "hcm_sim_v2",
+        "kind": "synthetic",
+        "csv": "data/generated/hcm_sim_v2/hcm_sim_traffic.csv",
+        "graph": "data/processed/hcm_sim_v2/graph_dataset.pt",
+        "t_in": 12,
+        "t_out": 24,
+        "models": [
+          "mean_by_node",
+          "persistence",
+          "ridge",
+          "gru",
+          "gcn_gru",
+          "lstm"
+        ],
+        "scenarios": [
+          {
+            "name": "iid",
+            "levels": [
+              0
+            ]
+          },
+          {
+            "name": "quantity_skew",
+            "levels": [
+              0.5,
+              0.9
+            ]
+          },
+          {
+            "name": "feature_skew",
+            "levels": [
+              0.25,
+              0.75
+            ]
+          },
+          {
+            "name": "temporal_shift",
+            "levels": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "name": "concept_drift",
+            "levels": [
+              0.25,
+              0.75
+            ]
+          },
+          {
+            "name": "input_masking",
+            "levels": [
+              0.2,
+              0.5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "hcm_real_reference",
+        "kind": "reference",
+        "csv": "data/reference/hcm_real_historical_imputation_20261216/historical_reference.csv",
+        "static": "data/processed/hcm_real_tomtom_v2/static_nodes.csv",
+        "t_in": 6,
+        "t_out": 3,
+        "models": [
+          "mean_by_node",
+          "persistence",
+          "ridge",
+          "gru"
+        ],
+        "reference_modes": [
+          false,
+          true
+        ],
+        "scenarios": [
+          {
+            "name": "iid",
+            "levels": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "source_hashes": {
+    "benchmark/__init__.py": "2a16b3b8bac7e2a291cfcd90ed2ff01cbeb2d2a73e83592ba2e26bba0d3eb0bc",
+    "benchmark/collection_schedule.py": "cdec84d247c2f4c353ee601e7548daca803f9a2504cd82829a07079ae459bbdc",
+    "benchmark/data_quality.py": "e28e94e70cdd887a8c2194fc47bd2310b829b128f085a156a3c3f3148f4d3fcb",
+    "benchmark/hcm_real_observations.py": "92f4875fa09938482abae890ac99ff7ad7ebca3c68d347c7747fab21e4adacf8",
+    "benchmark/hcm_real_schema.py": "59d062ca8d013ebb626e75662d7bc190eee6689755e65b5c242b6ab778788178",
+    "benchmark/hcm_real_windows.py": "f91a614fb14cc9513c08327d1cd82387ffa9dde999d703ac777a6a4d778cbb8c",
+    "benchmark/observed_traffic.py": "452fc41c713e2a73939242fea716f49cddb7ebfa1958f8032142e08317667994",
+    "benchmark/partition_gen.py": "40c4a519450cd486a62501fe8c7ba4740b5b50b1f267132418120e37d8336142",
+    "benchmark/release_data.py": "ad0b4888c19e0fce342a42bef0a01608ca72c106f3b6e9047bf6dc30a007a09a",
+    "benchmark/release_experiments.py": "95bfde24e7fb9a9726237e8926fba5a4f5da6b12cacb739c5021acaf5f35e4ce",
+    "models/ah_gnn.py": "65b57b3de895ff1eb50f9452973a19e8dd1a936b6dc8d7de0ce0bfae72a772f3",
+    "models/baselines.py": "a986468b608a5acef661a91ac76920678d04ff603da09fbb68ecea51a064dcf1",
+    "models/temporal_wrappers.py": "ab42c00cf05a96d4dbec9016334dfe89df0cc80c9cdd2382c569e841ec634c4b",
+    "models/time_zone_aware_gnn.py": "e2e02c31e5652f5c8ee16fc280893b89a1ea018c75fe77d18621a79fdc2fa87a",
+    "models/zone_aware_gnn.py": "96f95b3476ef5792e38dde2032db9ad7988de78c4181b0fe526b1ff7e3120ec9",
+    "scripts/run_dacn_release.py": "cd9650d04d01564bed899bfbf82785e6378be24b9b9ce433c3c9ce470891afe0",
+    "utils/__init__.py": "48a7b43cdd4ff7c9056574e739e1f5b3e787db56dc6e90d241e2826e04b2eeb4",
+    "utils/benchmark_protocol.py": "6d36d4a3a66d65ef66a12424ff32295b41af46c12fe638512db2edbdf77ee702",
+    "utils/eval_protocol.py": "c3895d9894ecc1b4bc0075c862668b9c40ff6f321e74aa30bd6d7861bcd342a3",
+    "utils/history.py": "a453960501197c851f9803afcce477ff0cd03ebcf36061c0f0bbaffba5797ec9",
+    "utils/normalizer.py": "7a65b9420df90935b6eadb23fd7247f800a3cbab699844b781c99aa7836848ae"
+  },
+  "git_commit": "ec8c8adca404e7f219aa5af6ecf15f989e4a06ca",
+  "working_tree": " M .gitignore\n M benchmark/checkers/base.py\n M benchmark/data_quality.py\n M benchmark/partition_gen.py\n M scripts/generate_quality_report.py\n M utils/benchmark_protocol.py\n?? benchmark/release_data.py\n?? benchmark/release_experiments.py\n?? configs/\n?? data/observed_smoke.log\n?? data/release_full.log\n?? data/release_smoke.log\n?? data/release_tests.log\n?? scripts/build_historical_reference.py\n?? scripts/measure_dacn_pipeline.py\n?? scripts/run_dacn_release.py\n?? tests/test_dacn_release.py\n",
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "torch": "2.12.0+cpu",
+  "device": "cpu",
+  "created_utc": "2026-12-19T02:33:25.470469+00:00"
+}

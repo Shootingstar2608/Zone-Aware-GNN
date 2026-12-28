@@ -1,0 +1,122 @@
+\chapter{Mở đầu}
+\label{chap:mo-dau}
+
+\section{Đặt vấn đề}
+
+Dữ liệu giao thông là đầu vào quan trọng của các bài toán dự báo trạng thái mạng đường, hỗ trợ lập kế hoạch di chuyển và nghiên cứu hệ thống giao thông thông minh. Trong một khu vực đô thị, trạng thái giao thông thay đổi theo vị trí và thời điểm; vì vậy, việc xây dựng mô hình dự báo cần xem xét cả chuỗi quan sát theo thời gian lẫn quan hệ giữa các vị trí trên mạng đường. Bên cạnh lựa chọn mô hình, chất lượng và cách tổ chức dữ liệu quyết định phạm vi mà kết quả thực nghiệm có thể được diễn giải.
+
+Khi triển khai một nghiên cứu từ dữ liệu thực tế, các nguồn thường có cấu trúc và vai trò khác nhau. API giao thông cung cấp quan sát về tốc độ hoặc thời gian di chuyển tại một đoạn đường; dịch vụ định tuyến cung cấp khoảng cách và thời gian tham chiếu giữa các vị trí; bản đồ số cung cấp ngữ cảnh không gian và thông tin chức năng khu vực. Những nguồn này có thể bổ sung cho nhau nhưng không mặc nhiên đo cùng một đại lượng tại cùng một không gian và thời điểm. Do đó, việc tích hợp cần giữ rõ định danh, đơn vị, ý nghĩa và nguồn gốc của từng trường dữ liệu.
+
+Một khó khăn khác là dữ liệu không được quan sát đầy đủ và đồng đều. Một Node có thể có chuỗi quan sát liên tục, trong khi Node khác có nhiều khoảng trống. Định danh đoạn đường có thể thay đổi giữa các lần truy vấn; chu kỳ lấy mẫu và mức độ tin cậy cũng có thể khác nhau. Nếu chỉ ghép các file đầu vào mà không kiểm tra những khác biệt này, mô hình có thể học từ dữ liệu thiếu tính nhất quán hoặc được đánh giá trên các nhãn không phản ánh quan sát thực tế.
+
+Trong bối cảnh Node-Agent, mỗi Node được xem là một đơn vị quản lý và cung cấp dữ liệu giao thông tại một vị trí hoặc khu vực xác định. Phân bố dữ liệu giữa các Node có thể khác nhau về số lượng quan sát, đặc trưng và diễn biến theo thời gian. Đây là động lực để nghiên cứu tính không đồng nhất, thường được gọi là Non-IID, thông qua những kịch bản được mô tả rõ và có thể tạo lại. Để so sánh các phương pháp trong bối cảnh đó, cần đồng thời kiểm soát dữ liệu đầu vào, chiến lược chia tập, tập nhãn được chấm điểm và cấu hình thực nghiệm.
+
+Từ các vấn đề trên, đề tài tập trung xây dựng nền tảng dữ liệu giao thông đa nguồn và bộ chuẩn đánh giá Non-IID phục vụ kiến trúc Node-Agent. Trọng tâm là tạo một quy trình xuyên suốt từ chuẩn hóa và kiểm tra dữ liệu đến sinh kịch bản, chạy mô hình nền và lưu bằng chứng tái lập. Các mô hình dự báo được sử dụng để khảo sát tác động của dữ liệu và protocol; phạm vi đóng góp của bản triển khai hiện tại được xác định chủ yếu ở lớp dữ liệu và thực nghiệm.
+
+\section{Tổng quan nghiên cứu liên quan}
+
+\subsection{Dự báo giao thông theo không gian và thời gian}
+
+Một hướng nghiên cứu liên quan là biểu diễn mạng giao thông dưới dạng đồ thị, kết hợp thông tin kết nối với diễn biến theo thời gian. Li và cộng sự đề xuất DCRNN, trong đó quan hệ không gian được mô hình hóa bằng quá trình khuếch tán trên đồ thị có hướng, kết hợp kiến trúc encoder--decoder để dự báo chuỗi giao thông~\cite{li2018dcrnn}. Yu và cộng sự đề xuất STGCN, sử dụng cấu trúc tích chập để khai thác quan hệ không gian--thời gian trên mạng giao thông~\cite{yu2018stgcn}.
+
+Hai công trình trên cung cấp bối cảnh cho việc lựa chọn các baseline có thành phần thời gian và đồ thị. Trong đề tài này, GRU, LSTM và GCN-GRU được đặt cạnh các mô hình đơn giản như trung bình theo Node, persistence và Ridge. Bộ baseline của project không được xem là bản tái hiện đầy đủ của DCRNN hoặc STGCN; việc dẫn các nghiên cứu này nhằm xác định hướng tiếp cận và cơ sở lựa chọn mô hình.
+
+\subsection{Tài liệu hóa dữ liệu và khả năng tái lập}
+
+Bên cạnh kiến trúc mô hình, việc mô tả bộ dữ liệu là một thành phần cần thiết của thực nghiệm. Gebru và cộng sự đề xuất \textit{Datasheets for Datasets}, nhấn mạnh việc ghi lại mục đích, thành phần, cách thu thập và khuyến nghị sử dụng dữ liệu~\cite{gebru2021datasheets}. Hướng tiếp cận này phù hợp với nhu cầu lưu nguồn gốc và giới hạn diễn giải của từng bộ dữ liệu trong đề tài.
+
+Ở cấp độ triển khai, báo cáo sử dụng data cards, cấu hình và metadata để ghi lại sự khác nhau giữa dữ liệu mô phỏng, quan sát gốc và dữ liệu bù lịch sử. Các split, mask và tham số chuẩn hóa được lưu kèm protocol để người đọc có thể kiểm tra điều kiện tạo ra kết quả. Cách tổ chức này hỗ trợ phát hiện trường hợp thay đổi dữ liệu hoặc quy trình đánh giá nhưng vẫn sử dụng lại bảng kết quả cũ.
+
+\subsection{Đánh giá trong điều kiện dữ liệu không đồng nhất}
+
+Trong phạm vi đề tài, tính không đồng nhất được khảo sát bằng các biến đổi có kiểm soát: khác biệt về lượng quan sát giữa các Node, sai lệch calibration ở đặc trưng, thay đổi phân bố theo thời gian, sự cố giao thông và mất đầu vào. Mỗi kịch bản cần xác định phần dữ liệu bị tác động, mức độ biến đổi và những điều kiện được giữ cố định. Chẳng hạn, thí nghiệm che đầu vào phải giữ rõ tập nhãn đánh giá để chênh lệch sai số không chỉ đến từ việc thay đổi những thời điểm được chấm.
+
+Đối với bù dữ liệu, câu hỏi nghiên cứu là liệu việc bổ sung lịch sử vào đầu vào có cải thiện dự báo trên các nhãn thực sự quan sát được hay không. Vì vậy, báo cáo phân biệt mức độ sẵn có của đầu vào với tỷ lệ quan sát gốc. Một giá trị được suy ra từ lịch sử có thể giúp hình thành đầu vào cho mô hình, nhưng không được coi là phép đo mới tại thời điểm bị thiếu.
+
+\section{Khoảng trống triển khai và phát biểu bài toán}
+
+Từ nhu cầu thực hiện đề tài và hiện trạng dữ liệu của project, có ba vấn đề cần giải quyết đồng thời. Thứ nhất, các nguồn cần được tổ chức theo một hợp đồng dữ liệu chung nhưng vẫn giữ được ý nghĩa riêng. Thứ hai, các khoảng thiếu và phép bù cần được thể hiện tường minh để không làm sai tỷ lệ quan sát hoặc nhãn đánh giá. Thứ ba, các kịch bản Non-IID phải gắn với protocol có thể tái lập, thay vì chỉ được mô tả bằng tên gọi.
+
+Đây là những vấn đề mà bản triển khai lựa chọn giải quyết; nhận định này không hàm ý rằng các nghiên cứu trước chưa từng có pipeline hay benchmark tương tự. Đóng góp được đánh giá thông qua mức độ hiện thực hóa và bằng chứng trong phạm vi đề tài.
+
+Có thể biểu diễn một bộ dữ liệu sau chuẩn hóa bởi:
+\begin{equation}
+\mathcal{D}=\left(\mathcal{V},\mathcal{T},\mathbf{X},\mathbf{M}_{\mathrm{obs}},
+\mathbf{M}_{\mathrm{imp}},\mathcal{S},\mathcal{P}\right),
+\end{equation}
+trong đó $\mathcal{V}$ là tập Node; $\mathcal{T}$ là lưới thời gian; $\mathbf{X}$ là các giá trị đặc trưng; $\mathbf{M}_{\mathrm{obs}}$ đánh dấu quan sát hợp lệ; $\mathbf{M}_{\mathrm{imp}}$ đánh dấu đầu vào được bù; $\mathcal{S}$ chứa thông tin tĩnh nếu có; và $\mathcal{P}$ lưu metadata về nguồn gốc, phiên bản và chất lượng. Biểu diễn này mô tả hợp đồng dữ liệu, không yêu cầu mọi nguồn phải có đủ mọi loại thông tin tĩnh.
+
+Bài toán của đề tài là xây dựng pipeline chuyển dữ liệu nguồn về biểu diễn trên, cung cấp cơ chế truy cập theo Node và khoảng thời gian, đồng thời tạo các phiên bản thực nghiệm để đánh giá tác động của tính không đồng nhất. Đầu ra cần bao gồm dữ liệu chuẩn hóa, báo cáo chất lượng, cấu hình kịch bản, split, baseline và tài liệu hướng dẫn tái lập.
+
+\section{Mục đích và mục tiêu nghiên cứu}
+
+\subsection{Mục đích}
+
+Xây dựng nền tảng dữ liệu giao thông có nguồn gốc rõ ràng, hỗ trợ quản lý dữ liệu theo Node và phục vụ đánh giá các phương pháp dự báo dưới những điều kiện Non-IID được kiểm soát. Nền tảng hướng tới khả năng tích hợp với nghiên cứu Node-Agent và Federated Learning trong các giai đoạn tiếp theo.
+
+\subsection{Mục tiêu cụ thể}
+\label{sec:muc-tieu}
+
+\begin{enumerate}[label=MT\arabic*.]
+\item Khảo sát và lựa chọn nguồn; xác định vai trò, định danh, metadata và giới hạn sử dụng của từng nguồn.
+\item Thiết kế và hiện thực schema, quy trình tiền xử lý, quản lý dữ liệu thiếu và giao diện truy cập theo Node--thời gian.
+\item Xây dựng phép đo chất lượng theo năm nhóm: độ đầy đủ, tính hợp lệ, tính nhất quán, độ mới và độ tin cậy nguồn.
+\item Xây dựng bộ sinh các kịch bản Non-IID với nhiều mức độ, cấu hình và seed cố định; lưu split, mask và tham số chuẩn hóa.
+\item Đánh giá baseline và ảnh hưởng của bù lịch sử trên nhãn quan sát hợp lệ; đo hiệu năng xử lý và đóng gói artifact có thể chạy lại.
+\end{enumerate}
+
+\subsection{Câu hỏi nghiên cứu}
+\label{sec:cau-hoi}
+
+\begin{description}[style=nextline]
+\item[RQ1.] Pipeline có thể chuẩn hóa và cung cấp dữ liệu theo Node với nguồn gốc, chất lượng và trạng thái thiếu rõ ràng hay không?
+\item[RQ2.] Các dạng Non-IID được kiểm soát ảnh hưởng như thế nào đến sai số của các baseline dự báo?
+\item[RQ3.] Bổ sung đầu vào bằng lịch sử ảnh hưởng như thế nào đến chất lượng dự báo trên các nhãn TomTom quan sát được?
+\end{description}
+
+\section{Đối tượng và phạm vi nghiên cứu}
+
+\subsection{Đối tượng nghiên cứu}
+
+Đối tượng nghiên cứu gồm dữ liệu giao thông theo Node và thời gian; thông tin tĩnh về mạng đường hoặc khu vực; cơ chế định danh và tích hợp nguồn; phương pháp kiểm tra chất lượng; kịch bản Non-IID; và quy trình đánh giá dự báo có xử lý dữ liệu thiếu. Node trong bản triển khai là đơn vị dữ liệu có định danh, không mặc nhiên tương ứng với một camera hoặc một tiến trình huấn luyện phân tán.
+
+\subsection{Phạm vi dữ liệu và thực nghiệm}
+
+Hai bộ dữ liệu chính được sử dụng trong bản bàn giao là HCM-Sim và HCM-Real. HCM-Sim chứa dữ liệu giao thông động được mô phỏng cho 17 Node, với 2.688 mốc cách nhau 15 phút trong 28 ngày. Thông tin tĩnh từ artifact bản đồ và định tuyến hiện có được giữ riêng nguồn gốc. Bộ này cho phép kiểm soát điều kiện thực nghiệm và không được diễn giải thành quan sát giao thông thực tế.
+
+HCM-Real là pilot sử dụng quan sát TomTom tại 17 Node. Snapshot tham khảo từ 30/11 đến 16/12/2026 có 394 mốc theo giờ, tương ứng 6.698 ô Node--thời gian. Trong số đó, 2.666 ô là quan sát hợp lệ; 3.244 ô có thể bổ sung đầu vào bằng lịch sử; 788 ô còn lại không có giá trị tham khảo hoặc thuộc trạng thái không sử dụng trong phép bù. Các con số này mô tả snapshot đã đóng băng của bản bàn giao, không đại diện cho mọi dữ liệu mà hệ thống có thể thu về sau~\cite{project2026report}.
+
+Tham chiếu lịch sử sử dụng dữ liệu trước giai đoạn đích, có kiểm tra Node và OpenLR, ghép theo thứ và giờ địa phương. Nhãn đánh giá chỉ sử dụng quan sát gốc hợp lệ. Bộ dự báo HCM-Sim dùng 12 bước đầu vào và 24 bước đầu ra; pilot HCM-Real dùng 6 bước đầu vào và 3 bước đầu ra.
+
+Về mô hình, HCM-Sim đánh giá mean-by-node, persistence, Ridge, GRU, GCN-GRU và LSTM. HCM-Real đánh giá bốn baseline đầu, với hai chế độ bật hoặc tắt bù lịch sử. Các thành phần Zone-Aware GNN trong repository thuộc định hướng nghiên cứu mở rộng; kết quả baseline của bản bàn giao chưa xác lập ưu thế cho các mô hình đó.
+
+\subsection{Giới hạn triển khai}
+
+Sản phẩm hiện tại cung cấp giao diện dữ liệu dạng file và thư viện Python. Phạm vi này chưa bao gồm hệ thống camera trực tiếp, server dịch vụ vận hành, điều khiển đèn tín hiệu hay vòng huấn luyện Federated Learning phân tán. OSRM được sử dụng như nguồn định tuyến tham chiếu; dữ liệu định tuyến không thay thế một phép đo giao thông độc lập cùng đoạn đường và thời điểm.
+
+Việc thu nhãn OSM mới cho dữ liệu observed chưa thành công trong đợt bàn giao. Nhãn khu vực legacy được sử dụng trong bộ synthetic, không được gán giả cho dữ liệu TomTom. Graph định tuyến bổ sung là artifact tích hợp; các kết quả dự báo observed đã lưu chưa đánh giá lợi ích của graph này. Quyền lưu trữ và chia sẻ dữ liệu TomTom cần được xác nhận theo điều kiện áp dụng cho tài khoản; phần dữ liệu riêng không được đưa vào gói demo công khai~\cite{project2026sources}.
+
+\section{Phương pháp thực hiện}
+
+Nghiên cứu kết hợp xây dựng hệ thống với thực nghiệm có kiểm soát. Trước hết, nhóm khảo sát nguồn và thiết kế hợp đồng dữ liệu. Sau đó, pipeline thực hiện chuẩn hóa định danh, thời gian, đơn vị và trạng thái thiếu; lưu phiên bản; kiểm tra chất lượng; và cung cấp giao diện theo Node.
+
+Ở bước thực nghiệm, dữ liệu được chia theo thứ tự thời gian với khoảng cách loại trừ giữa các tập để tránh chồng lấn cửa sổ. Scaler chỉ được ước lượng từ những thời điểm đầu vào hợp lệ trong train. Các kịch bản Non-IID được tạo bằng cấu hình cố định; mô hình trong cùng một phép so sánh sử dụng tập nhãn đánh giá nhất quán theo protocol. Checkpoint của mạng neural được lựa chọn trên validation.
+
+Kết quả được tổng hợp bằng MAE, RMSE, WAPE và số lượng nhãn hợp lệ, có phân tích theo Node và khoảng dự báo. Các phép đo thời gian xử lý, bộ nhớ và khả năng tái tạo protocol bổ sung góc nhìn về tính sử dụng được của pipeline. Chi tiết triển khai và thực nghiệm được trình bày ở Chương 3 và Chương 4 của báo cáo đầy đủ.
+
+\section{Đóng góp của đề tài}
+
+Các đóng góp trong phạm vi bản triển khai gồm:
+\begin{enumerate}
+\item Hợp đồng dữ liệu và pipeline chuẩn hóa theo Node--thời gian, giữ metadata nguồn và phân biệt giá trị quan sát với đầu vào bù.
+\item Giao diện đọc dữ liệu theo Node cùng cơ chế kiểm tra tính phù hợp của thông tin tĩnh và chuỗi thời gian.
+\item Bộ báo cáo năm nhóm chất lượng dữ liệu, có nêu mẫu số và giới hạn của các chỉ báo nguồn.
+\item Bộ sinh kịch bản Non-IID có nhiều mức độ, gắn với split, mask, scaler, cấu hình và seed có thể tái tạo.
+\item Bộ kết quả baseline, thực nghiệm bù lịch sử, phép đo hiệu năng và artifact gồm code, dữ liệu mẫu cùng hướng dẫn chạy lại.
+\end{enumerate}
+
+Các đóng góp này được đối chiếu với yêu cầu đề xuất trong hồ sơ bàn giao. Mức độ đáp ứng được diễn giải cùng giới hạn về dữ liệu thực và điều kiện sử dụng nguồn, thay vì được xem là xác nhận nghiệm thu tự động~\cite{project2026acceptance}.
+
+\section{Bố cục báo cáo}
+
+Báo cáo được tổ chức thành năm chương. Chương 1 trình bày bài toán, tổng quan, mục tiêu và phạm vi. Chương 2 hệ thống hóa cơ sở lý thuyết về dữ liệu giao thông, chất lượng dữ liệu, Non-IID và các baseline. Chương 3 mô tả thiết kế và phương pháp triển khai. Chương 4 trình bày kết quả, phân tích và thảo luận. Chương 5 tổng kết theo mục tiêu, nêu hạn chế và đề xuất hướng phát triển. Tài liệu tham khảo và phụ lục cung cấp nguồn trích dẫn, cấu hình và bằng chứng hỗ trợ tái lập.

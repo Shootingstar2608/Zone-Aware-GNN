@@ -1,0 +1,141 @@
+\chapter{Kết luận và hướng phát triển đề tài}
+\label{chap:ket-luan}
+
+\section{Tổng kết kết quả đạt được}
+
+Đề tài đã hiện thực nền tảng dữ liệu giao thông đa nguồn và bộ benchmark Non-IID phục vụ kiến trúc Node-Agent trong phạm vi nghiên cứu đã xác định. Sản phẩm liên kết các bước quản lý nguồn, chuẩn hóa, kiểm tra chất lượng, truy cập dữ liệu, sinh kịch bản và đánh giá baseline. Hồ sơ bàn giao ngày 19/12/2026 lưu lại dữ liệu mẫu, cấu hình và bằng chứng thực nghiệm để hỗ trợ kiểm tra kết quả~\cite{project2026report,project2026results}.
+
+\subsection{Kết quả theo mục tiêu}
+
+\paragraph{MT1 -- Khảo sát và quản lý nguồn.}
+Nhóm đã mô tả vai trò của TomTom, OSRM và OSM; phân biệt quan sát giao thông, tham chiếu định tuyến và ngữ cảnh bản đồ. Hồ sơ nguồn và data cards ghi lại cách sử dụng và giới hạn phát hành. Kết quả này tạo cơ sở cho tích hợp có kiểm tra; quyền lưu trữ lịch sử và chia sẻ TomTom vẫn cần bằng chứng theo điều kiện tài khoản áp dụng.
+
+\paragraph{MT2 -- Chuẩn hóa và giao diện Node.}
+Pipeline cung cấp biểu diễn dữ liệu có phiên bản, định danh Node, thời gian và mask. Giao diện đọc theo Node và khoảng UTC trả dữ liệu cùng trạng thái đầu vào sẵn có, đầu vào bù và nhãn hợp lệ. Bundle dữ liệu tĩnh kết nối 17 Node với 272 cặp định tuyến có hướng, có kiểm tra registry và OpenLR. Phần tích hợp định tuyến này chưa được đánh giá như một cải tiến mô hình trên dữ liệu observed.
+
+\paragraph{MT3 -- Đánh giá chất lượng.}
+Hệ thống sinh báo cáo về độ đầy đủ, tính hợp lệ, tính nhất quán, độ mới và độ tin cậy nguồn theo Node, đồng thời ghi riêng trạng thái các phép đo nguồn tĩnh. Các chỉ báo có mẫu số và phạm vi diễn giải; trường hợp chưa đủ bằng chứng được ghi rõ. Provider confidence và proxy truy xuất nguồn không được thay thế cho độ chính xác giao thông đã kiểm chứng độc lập.
+
+\paragraph{MT4 -- Benchmark Non-IID có thể tái lập.}
+Nhóm đã xây dựng các kịch bản quantity skew, feature calibration skew, temporal shift, incident drift và input masking, mỗi cơ chế có hai mức. Cấu hình, seed, split, mask và scaler được lưu theo protocol. Hồ sơ kiểm chứng ghi nhận tái tạo thành công 130 protocol; điều này hỗ trợ tính nhất quán của phép so sánh trong phạm vi dữ liệu và môi trường đã ghi nhận.
+
+\paragraph{MT5 -- Thực nghiệm, hiệu năng và artifact.}
+Bộ bàn giao có 740 lượt chạy mô hình, bao gồm 660 lượt trên HCM-Sim và 80 lượt pilot HCM-Real. Các đầu ra gồm metric tổng, phân tích Node/horizon, thống kê và phép đo xử lý offline. Artifact kèm dữ liệu synthetic cho phép demo ngoại tuyến; việc chạy phần observed cần dữ liệu riêng theo manifest. Kiểm tra checkout và giải nén đã được lưu, nhưng chưa tương đương một phép cài mới toàn bộ dependency trên máy độc lập~\cite{project2026acceptance}.
+
+\subsection{Kết quả dự báo tiêu biểu}
+
+Trên HCM-Sim ở control, LSTM có MAE trung bình thấp nhất trong sáu baseline được đánh giá. Bảng~\ref{tab:ket-luan-sim} tóm tắt kết quả đã lưu; đây là số liệu của bộ thực nghiệm đầy đủ, không phải lượt demo rút gọn.
+
+\begin{table}[htbp]
+\centering
+\caption{MAE tại control HCM-Sim, tổng hợp từ 10 seed. Nguồn: hồ sơ kết quả của project~\cite{project2026results}.}
+\label{tab:ket-luan-sim}
+\begin{tabular}{lrr}
+\toprule
+Mô hình & MAE trung bình & Độ lệch chuẩn \\
+\midrule
+Mean-by-node & 0,24532 & 0,00000 \\
+Persistence & 0,25888 & 0,00000 \\
+Ridge & 0,21652 & 0,00000 \\
+GRU & 0,17898 & 0,00726 \\
+GCN-GRU & 0,16025 & 0,01199 \\
+LSTM & 0,14225 & 0,00391 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thứ hạng này chỉ áp dụng cho dữ liệu, kiến trúc và cấu hình đã khảo sát. Kết quả chưa chứng minh đóng góp riêng của thông tin zone hoặc ưu thế tổng quát của GNN. Với baseline xác định khi dữ liệu cố định, độ lệch chuẩn bằng không giữa các seed không có nghĩa là sai số không còn bất định hoặc bộ dữ liệu đã trở nên lớn hơn.
+
+Trên HCM-Real, bổ sung lịch sử có tác động phụ thuộc mô hình, như thể hiện trong Bảng~\ref{tab:ket-luan-imputation}. MAE trung bình của Ridge giảm từ 0,22770 xuống 0,22151; GRU giảm từ 0,29607 xuống 0,28915. Ngược lại, persistence tăng từ 0,25450 lên 0,26776. Trung bình theo Node không đổi vì không sử dụng chuỗi đầu vào được bù trong cách dự báo này.
+
+\begin{table}[htbp]
+\centering
+\caption{MAE trung bình trong pilot TomTom khi thay đổi chế độ đầu vào. Các phép so sánh giữ cùng nhãn đánh giá. Nguồn: hồ sơ kết quả của project~\cite{project2026results}.}
+\label{tab:ket-luan-imputation}
+\begin{tabular}{lrr}
+\toprule
+Mô hình & Không bù lịch sử & Có bù lịch sử \\
+\midrule
+Mean-by-node & 0,24178 & 0,24178 \\
+Persistence & 0,25450 & 0,26776 \\
+Ridge & 0,22770 & 0,22151 \\
+GRU & 0,29607 & 0,28915 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Những con số này cho phép kết luận về xu hướng trung bình trong pilot; riêng chênh lệch trung bình chưa đủ để khẳng định ý nghĩa thống kê hoặc hiệu quả trên bối cảnh khác. Bù lịch sử cần được đánh giá như một lựa chọn đầu vào có điều kiện, không phải giải pháp luôn cải thiện dự báo. Các phân tích chi tiết về Node, horizon và kiểm định được trình bày ở Chương 4 của báo cáo đầy đủ.
+
+\subsection{Hiệu năng xử lý và khả năng bàn giao}
+
+Đối với consumer cửa sổ tùy chọn, phép đo offline ở workload tăng bốn lần chiều thời gian ghi nhận trung vị thời gian giảm từ khoảng 0,1076 giây xuống 0,0318 giây, tương ứng khoảng 3,39 lần; peak RSS giảm từ khoảng 165,1 MiB xuống 137,1 MiB. Kiểm chứng của project ghi nhận đầu vào, đầu ra, mask và scaler tương đương~\cite{project2026results}.
+
+Phép đo trên phản ánh tối ưu tạo cửa sổ trong điều kiện đã thử, không phải tăng tốc toàn bộ huấn luyện hoặc giảm độ trễ API. Bộ kết quả mô hình đã hoàn tất vẫn giữ implementation được ghi trong execution ban đầu. Việc tách rõ phạm vi phép đo giúp đánh giá đúng lợi ích của tối ưu và tránh gộp kết quả từ các phiên bản xử lý khác nhau.
+
+\section{Trả lời các câu hỏi nghiên cứu}
+
+\subsection{RQ1: Chuẩn hóa và cung cấp dữ liệu theo Node}
+
+Trong phạm vi artifact đã bàn giao, pipeline có thể tổ chức chuỗi theo Node và thời gian, giữ metadata nguồn và cung cấp các mask cần thiết cho consumer. Các phép kiểm tra định danh, lưới thời gian và bundle hỗ trợ phát hiện sai khác giữa thành phần tĩnh và động. Báo cáo chất lượng giúp người sử dụng biết mức hỗ trợ thực tế của dữ liệu trước khi huấn luyện.
+
+Do đó, kết quả hỗ trợ tính khả thi của lớp dữ liệu và giao diện đã thiết kế. Mức hoàn thiện của nguồn thực tế còn phụ thuộc coverage, khả năng thu thông tin bổ sung và điều kiện sử dụng nguồn; chưa thể xem dữ liệu của mọi Node là đầy đủ hoặc đồng đều.
+
+\subsection{RQ2: Ảnh hưởng của Non-IID đến baseline}
+
+Bộ sinh đã cho phép đánh giá cùng các baseline dưới những cơ chế và mức không đồng nhất được ghi cấu hình. Các kết quả theo scenario trong Chương 4 là cơ sở để xác định mô hình nào nhạy với từng biến đổi, thay vì giả định có một thứ hạng cố định cho mọi điều kiện. Số seed và protocol được lưu hỗ trợ kiểm tra biến thiên do khởi tạo hoặc phép che dữ liệu.
+
+Phạm vi trả lời chỉ bao gồm các cơ chế controlled đã triển khai. Feature skew hiện là sai lệch calibration ở một đặc trưng và có thể chịu ảnh hưởng của chuẩn hóa cũng như thông tin trùng giữa các biến. Incident drift mô tả một dạng biến động có profile tăng, duy trì và phục hồi. Các thí nghiệm đó chưa bao quát toàn bộ thay đổi phân bố hoặc concept drift ngoài thực tế.
+
+\subsection{RQ3: Tác động của bù đầu vào bằng lịch sử}
+
+Kết quả pilot cho thấy tác động phụ thuộc baseline: Ridge và GRU có MAE trung bình thấp hơn khi bật bù, trong khi persistence kém hơn. Vì tập nhãn được giữ nhất quán giữa hai chế độ, phép so sánh tránh được việc tăng giả hiệu quả bằng nhãn bù. Tuy nhiên, support validation/test còn hạn chế nên kết quả chưa đủ để khuyến nghị áp dụng chung cho mọi Node hoặc khoảng thời gian.
+
+\section{Hạn chế của đề tài}
+
+\subsection{Độ bao phủ của dữ liệu quan sát}
+
+Snapshot pilot có 2.666 quan sát hợp lệ trên 6.698 ô Node--thời gian, tương ứng khoảng 39,8\%. Bù đầu vào không thay đổi tỷ lệ quan sát này. Validation chỉ có ít nhãn hợp lệ và có Node không đủ nhãn đánh giá, làm hạn chế khả năng chọn mô hình ổn định và suy rộng kết quả. Chuỗi quan sát dài hơn và liên tục hơn là điều kiện cần trước những kết luận thực nghiệm mạnh hơn.
+
+\subsection{Mức độ đại diện của dữ liệu và kịch bản}
+
+HCM-Sim hỗ trợ kiểm soát biến thực nghiệm, nhưng chưa phản ánh đầy đủ hành vi giao thông ngoài thực địa. Việc tăng số Node hoặc độ dài dữ liệu bằng replication trong phép đo tải không tạo ra quan sát độc lập mới. Tương tự, nhiều seed không thay thế cho nhiều khu vực, mùa hoặc đợt thu thập độc lập. Khoảng tin cậy theo seed không đo hết bất định do phụ thuộc thời gian và lựa chọn dữ liệu.
+
+\subsection{Tích hợp nguồn và kiểm chứng bên ngoài}
+
+Project chưa có nguồn giao thông độc lập cùng đoạn đường và thời điểm để kiểm chứng độ chính xác TomTom. Tính nhất quán định danh hoặc quan hệ giữa các trường chỉ là một phần của chất lượng dữ liệu. Nhãn OSM mới và phép đánh giá graph định tuyến trên observed còn thiếu; chưa có cơ sở quy hiệu quả dự báo cho việc hợp nhất đầy đủ mọi nguồn.
+
+\subsection{Phạm vi mô hình và vận hành}
+
+Các kết quả hiện tại tập trung vào baseline và pipeline offline. Bản bàn giao chưa đánh giá đầy đủ các biến thể Zone-Aware GNN, chưa triển khai huấn luyện liên kết thực sự và chưa đo độ trễ dịch vụ online. Camera, quyền riêng tư trong xử lý hình ảnh và điều khiển giao thông là các hạng mục cần thiết kế riêng nếu được đưa vào phạm vi tiếp theo.
+
+\subsection{Điều kiện sử dụng và tái lập môi trường}
+
+Quyền lưu lịch sử và chia sẻ dữ liệu cần được xác nhận theo tài khoản hoặc hợp đồng nguồn. Artifact synthetic và code có thể phục vụ kiểm tra theo phạm vi được phép; phần observed vẫn cần quyền truy cập dữ liệu riêng. Ngoài ra, các kiểm chứng đã lưu chưa thay thế một lần cài mới dependency và chạy toàn bộ trên máy độc lập. Hồ sơ đối chiếu yêu cầu cần được đọc cùng các giới hạn này~\cite{project2026sources,project2026acceptance}.
+
+\section{Hướng phát triển}
+
+\subsection{Ưu tiên 1: Củng cố dữ liệu và nguồn gốc}
+
+Giai đoạn tiếp theo nên ưu tiên thu quan sát đều theo thời gian, theo dõi lần truy vấn thành công/thất bại và kiểm tra thay đổi định danh đoạn đường. Cần mở rộng support validation/test cho các Node đang thiếu nhãn; các giá trị đã bỏ lỡ tiếp tục được ghi là thiếu hoặc bù đầu vào có cờ. Đồng thời, hoàn thiện hồ sơ quyền sử dụng, thời điểm snapshot bản đồ và phạm vi phát hành là điều kiện trước khi chia sẻ rộng hơn.
+
+\subsection{Ưu tiên 2: Kiểm chứng ngoài và mở rộng benchmark}
+
+Sau khi có dữ liệu phù hợp, có thể đánh giá trên giai đoạn thu thập khác, tập Node khác hoặc dữ liệu cảm biến bên ngoài. Nhánh METR-LA sẵn có trong repository là một lựa chọn cần được kiểm tra về quyền sử dụng và thiết kế protocol riêng trước khi đưa vào benchmark chính. Việc so sánh cần xác định rõ khác biệt về đơn vị, bước thời gian và cấu trúc graph.
+
+Các kịch bản Non-IID có thể được mở rộng bằng nhiều cơ chế shift hơn, mức độ gắn với đặc trưng đo được và thử nghiệm kết hợp nhiều loại thiếu. Đối với bù lịch sử, cần khảo sát thêm phương pháp và có phân tích theo coverage, Node và horizon, trong khi giữ tập nhãn đánh giá nhất quán. Protocol rolling-origin hoặc các đợt thu thập độc lập có thể bổ sung đánh giá độ ổn định theo thời gian.
+
+\subsection{Ưu tiên 3: Đánh giá Zone-Aware GNN và Node-Agent}
+
+Để đánh giá vai trò của ngữ nghĩa khu vực, cần trước hết xây dựng nhãn zone có nguồn gốc và thời điểm rõ ràng, sau đó thiết kế ablation có và không có zone trên cùng protocol. Tương tự, graph cố định, graph định tuyến và graph học được cần được so sánh khi có đủ dữ liệu để tách ảnh hưởng của từng thành phần.
+
+Trên nền dữ liệu đó, có thể bổ sung các tiến trình Node-Agent và huấn luyện Federated Learning. Các tiêu chí đánh giá khi ấy cần mở rộng sang chi phí truyền thông, khả năng tham gia không đồng đều và hiệu quả trên từng Node. Đây là hướng phát triển dự kiến, không phải kết quả đã được kiểm chứng trong bản hiện tại.
+
+\subsection{Ưu tiên 4: Hoàn thiện artifact và khả năng sử dụng}
+
+Cần thực hiện cài mới và chạy lại từ artifact trên máy độc lập; bổ sung kiểm tra tương thích môi trường và hướng dẫn xử lý các trường hợp thiếu file riêng. Khi có nhu cầu sử dụng, giao diện Python có thể được bọc thành dịch vụ với cơ chế kiểm soát truy cập. Phép đo vận hành phải tách thời gian đọc file, xử lý, dự báo và truy vấn mạng để xác định rõ phạm vi mỗi chỉ số.
+
+\section{Kết luận chung}
+
+Đóng góp chính của đề tài là một quy trình dữ liệu và thực nghiệm có thể kiểm tra: nguồn được mô tả, dữ liệu được chuẩn hóa theo Node--thời gian, trạng thái thiếu và bù được tách rõ, kịch bản Non-IID được cấu hình, và kết quả có bằng chứng đi kèm. Bộ thực nghiệm cho thấy khả năng sử dụng pipeline để so sánh baseline và khảo sát bù lịch sử trên cùng nhãn quan sát.
+
+Các kết quả hiện tại tạo nền tảng cho nghiên cứu tiếp theo nhưng còn giới hạn về dữ liệu thực, độ bao phủ kịch bản và phạm vi vận hành. Hướng hoàn thiện hợp lý là củng cố quan sát và quyền sử dụng nguồn, kiểm chứng ngoài, sau đó đánh giá Zone-Aware GNN và huấn luyện phân tán trên protocol thống nhất. Việc nghiệm thu cuối cùng căn cứ yêu cầu của giảng viên và hồ sơ bằng chứng; báo cáo không xem artifact hiện có là bảo đảm cho kết quả triển khai ngoài thực địa hoặc chấp nhận công bố khoa học.

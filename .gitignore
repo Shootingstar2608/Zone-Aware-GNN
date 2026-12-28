@@ -38,6 +38,9 @@ data/processed/metr_la/
 # storage until the redistribution terms have been reviewed.
 data/processed/hcm_real_tomtom_v1/
 data/processed/hcm_real_tomtom_v2/
+# Historical references retain source data and remain local.
+data/reference/
+data/release_private/
 # Data: raw inputs duoc track de clone sach chay duoc ngay (2.9MB + 1.8MB).
 # Chi checkpoint model la khong track.
 
@@ -70,3 +73,8 @@ docs/q3_team_execution_plan.docx
 scripts/dev/export_q3_plan_docx.py
 docs/.~lock.*#
 ~$*.docx
+
+# Local execution logs and generated delivery archives
+data/release*.log
+data/observed_smoke.log
+artifacts/*.zip

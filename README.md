@@ -1,5 +1,10 @@
 # Zone-Aware AH-GNN: Urban Traffic Prediction under Non-IID Conditions
 
+> **Bản bàn giao ĐACN 19/12/2026:** pipeline có mask, historical-input ablation,
+> benchmark Non-IID và hướng dẫn tái lập tại
+> [docs/release_20261219/README.md](docs/release_20261219/README.md).
+> Kết quả observed là pilot; dữ liệu điền khuyết không được tính thành quan sát thật.
+
 > Giải quyết bài toán dự báo lưu lượng giao thông đô thị với dữ liệu không đồng nhất (Non-IID) bằng cách tích hợp ngữ nghĩa vùng chức năng đất đai (TAZ Zone Labels) vào kiến trúc GNN thích ứng.
 
 > **Trạng thái benchmark hiện hành:** `HCM-Sim v1` là benchmark **synthetic**,

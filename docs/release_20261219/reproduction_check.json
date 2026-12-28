@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checks": {
+    "mask_hash": true,
+    "scaler": true,
+    "splits": true,
+    "prediction_hash": true
+  },
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "snapshot_commit": "f58ac7e713f2e20b5e6c03597197e29c3e552feb",
+  "scope": "clean local Git clone of release code + synthetic sample, same installed dependencies",
+  "not_verified": "fresh environment package installation; full 740-run matrix in second checkout",
+  "work_directory": "/home/peter/Zone-Aware_GNN/data/release_private/checkout-0fcn17uu"
+}

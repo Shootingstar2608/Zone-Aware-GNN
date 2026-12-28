@@ -1,0 +1,32 @@
+{
+  "osrm": {
+    "completeness": {
+      "expected_od_pairs": 272,
+      "unique_matching_pairs": 272,
+      "duplicate_pairs": 0
+    },
+    "validity": {
+      "positive_finite_numeric_fields": 544,
+      "evaluated_numeric_fields": 544
+    },
+    "consistency": {
+      "bundle_identity_evidence": "multisource_join.json",
+      "scope": "Node/OpenLR/registry identity; not traffic-value agreement"
+    },
+    "freshness": {
+      "retrieved_at_utc": [
+        "2026-12-19T02:42:58.662869+00:00"
+      ],
+      "map_extract_date": "not_evaluated: router does not expose map extract date"
+    },
+    "source_reliability": {
+      "status": "not_evaluated",
+      "reason": "no independently verified route ground truth or provider confidence"
+    },
+    "source_sha256": "a40b089cb1acbfc3aaae1ac37b5c963e9bbe12e9db0e06ec9843770eea088245"
+  },
+  "osm_legacy": {
+    "status": "not_evaluated",
+    "reason": "legacy static artifact available, original map snapshot date unavailable; current Overpass collection unsuccessful"
+  }
+}

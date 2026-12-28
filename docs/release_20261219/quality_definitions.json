@@ -1,0 +1,9 @@
+{
+  "observed_coverage": "observed / all expected node-hour cells, including closed/missing",
+  "reference_availability": "(observed + imputed) / all expected cells; not collection coverage",
+  "provider_confidence": "provider-reported field, not independently measured accuracy",
+  "cross_source_traffic_agreement": "not_evaluated: no independent observation of the same segment/time",
+  "canonical_duplicate_keys": 0,
+  "target_definition": "current_travel_time_s / free_flow_travel_time_s; free-flow = 1",
+  "input_hash": "449daff0329128cc83e3cfcbd962546664ba1cf81408c4e1eed71b5fd2fd9e48"
+}

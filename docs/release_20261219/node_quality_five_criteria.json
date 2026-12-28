@@ -1,0 +1,682 @@
+{
+  "contract": "dacn-node-quality-v1",
+  "source_sha256": "449daff0329128cc83e3cfcbd962546664ba1cf81408c4e1eed71b5fd2fd9e48",
+  "nodes": [
+    {
+      "node_id": "ben_thanh_market",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 165,
+        "observed_coverage": 0.41878172588832485,
+        "imputed_input_cells": 0,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 990,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 165,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 165,
+        "final_error_cells": 2,
+        "retrieval_success_proxy": 0.9880239520958084,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "binh_thanh",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 165,
+        "observed_coverage": 0.41878172588832485,
+        "imputed_input_cells": 207,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 990,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 165,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 165,
+        "final_error_cells": 2,
+        "retrieval_success_proxy": 0.9880239520958084,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "district_1",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 0,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "district_3",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "district_5",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "eastern_bus_station",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "hang_xanh",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "high_tech_park",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "landmark_81",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "linh_trung",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "pham_van_dong",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "saigon_bridge",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 13,
+        "observed_coverage": 0.03299492385786802,
+        "imputed_input_cells": 359,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 78,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 13,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-11-30T18:00:00+00:00",
+        "age_hours": 438.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 9,
+        "continuity_window_steps": 9,
+        "complete_windows": 1,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 13,
+        "final_error_cells": 154,
+        "retrieval_success_proxy": 0.07784431137724551,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "suoi_tien",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "tan_son_nhat_airport",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "thu_duc",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "thu_thiem_tunnel",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 165,
+        "observed_coverage": 0.41878172588832485,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 990,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 165,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    },
+    {
+      "node_id": "vnu_hcm",
+      "source": "tomtom",
+      "expected_cells": 394,
+      "completeness": {
+        "observed": 166,
+        "observed_coverage": 0.4213197969543147,
+        "imputed_input_cells": 206,
+        "finite_observed_fields_ratio": 1.0
+      },
+      "validity": {
+        "declared_range_pass_fraction": 1.0,
+        "evaluated_numeric_fields": 996,
+        "domain_note": "ratio ceiling 100 is a declared sanity bound, not a physical constant"
+      },
+      "consistency": {
+        "ratio_definition": "travel/free-flow; 1=free-flow",
+        "ratio_agreement": 1.0,
+        "evaluated_rows": 166,
+        "cross_source_traffic": "not_evaluated: no independent same-segment/time measurement"
+      },
+      "freshness": {
+        "as_of_utc": "2026-12-19T00:00:00+00:00",
+        "latest_observed_utc": "2026-12-16T13:00:00+00:00",
+        "age_hours": 59.0,
+        "cadence_minutes": 60,
+        "longest_observed_run_steps": 18,
+        "continuity_window_steps": 9,
+        "complete_windows": 39,
+        "total_windows": 386
+      },
+      "source_reliability": {
+        "provider_confidence_ge_0_5": 1.0,
+        "retrieved_cells": 166,
+        "final_error_cells": 1,
+        "retrieval_success_proxy": 0.9940119760479041,
+        "note": "canonical-cell proxy excludes not_collected; not API-attempt success or independently measured accuracy"
+      }
+    }
+  ],
+  "source_summary": {
+    "source": "tomtom",
+    "expected_cells": 6698,
+    "observed_cells": 2666,
+    "imputed_input_cells": 3244,
+    "node_reports": 17,
+    "five_criteria_per_node": true
+  },
+  "batch_processing_seconds": 0.14334276699992188,
+  "processing_rows_per_second": 46727.15715054984,
+  "timing_scope": "canonical CSV read + validation + five-criteria report generation; excludes API network",
+  "overall_score": null,
+  "note": "Report measured subcriteria and denominators; do not average unrelated quantities."
+}
